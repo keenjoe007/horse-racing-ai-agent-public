@@ -1,0 +1,58 @@
+---
+alwaysApply: true
+---
+
+# documentation.mdc
+
+## ドキュメント先行（MUST）
+
+- 実装前に Plan を作成し、レビューと承認を経てから着手する
+- 新機能は docs と整合を取る。必要なら `decisions.md` を更新する
+- フェーズ専用 docs は該当 Phase の Plan 作成前に追加する
+- Plan 作成前に `docs/north-star.md` と `docs/roadmap.md` を読み、**対応するサービス機能**を Plan に記載する
+
+## 対話型進行プロトコル（MUST）
+
+進行は次の順序に固定する。
+
+1. 相談・要件整理
+2. Plan 作成
+3. Plan Review（`/review-plan`）
+4. ユーザー承認
+5. 実装
+6. Self Review
+7. Phase Gate 対話
+8. 次 Phase
+
+### 停止ポイント
+
+- 3 完了時: 実装せず停止し、承認を待つ
+- 5 完了時: コミットせず停止し、差分確認を待つ
+- 7 完了時: ユーザーが「次 Phase へ」と言うまで次に進まない
+
+### 禁止事項
+
+- 明示承認前に実装を開始しない
+- 現 Phase の Plan 外タスクへ着手しない
+- 1 回の応答で Plan 作成から次 Phase 準備まで一気に進めない
+
+## Plan の必須項目
+
+- 目的
+- **North Star 対応**（どのサービス機能に効く Phase か）
+- 変更箇所
+- 影響範囲
+- リスク
+- 実装手順
+- テスト方針
+- やらないこと
+- Phase Gate 通過条件
+
+## Self Review（MUST）
+
+- requirements を満たしているか
+- architecture に従っているか
+- 過剰設計がないか
+- 命名が適切か
+- テストが十分か
+- Provider 抽象化が維持されているか

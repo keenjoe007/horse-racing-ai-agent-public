@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "hooks": {
+    "afterFileEdit": [
+      {
+        "command": "./.cursor/hooks/lint-fix.sh"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "./.cursor/hooks/deny-dangerous-commands.sh",
+        "failClosed": true
+      }
+    ]
+  }
+}

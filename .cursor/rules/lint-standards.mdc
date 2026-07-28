@@ -1,0 +1,43 @@
+---
+alwaysApply: true
+---
+
+# lint-standards.mdc
+
+## 禁止事項（MUST NOT）
+
+- **any 禁止**: `any` 型を新規導入しない。`unknown` または適切な型を使う
+- **型専用 import の誤用禁止**: 型のみの import は `import type` を使う
+- **import 順違反の禁止**: ESLint ルールの import 順序に従う
+- **フォーマット違反の禁止**: Prettier の整形結果に従う
+
+```typescript
+// BAD
+import { SomeType } from "module";
+const data: any = {};
+
+// GOOD
+import type { SomeType } from "module";
+const data: Record<string, unknown> = {};
+```
+
+## Import の並び順
+
+1. `node:` ビルトイン（`node:fs`, `node:path`）
+2. 外部パッケージ（アルファベット順）
+3. エイリアス（`@/...`）
+4. 相対パス（`./`, `../`）
+
+## フォーマット基準
+
+- ダブルクォート
+- セミコロン必須
+- トレイリングカンマ
+- 2 スペースインデント
+- 行幅 100 文字以内を目安
+
+## 完了条件（MUST）
+
+- 変更したファイルに対して lint エラー 0 を確認する
+- lint エラーが出た場合は修正して再確認する
+- lint エラーを残したまま完了報告しない

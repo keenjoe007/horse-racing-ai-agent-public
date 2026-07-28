@@ -1,0 +1,14 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    ports:
+      - "5436:5432"
+    environment:
+      POSTGRES_USER: horse_racing_ai
+      POSTGRES_PASSWORD: horse_racing_ai
+      POSTGRES_DB: horse_racing_ai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

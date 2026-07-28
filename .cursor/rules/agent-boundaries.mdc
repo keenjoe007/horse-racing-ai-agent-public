@@ -1,0 +1,38 @@
+---
+alwaysApply: true
+---
+# エージェント行動境界
+
+本ファイルの内容がグローバル User Rules と矛盾する場合は、本ファイルを優先する。
+
+## プラン遵守（MUST）
+
+- 進行中のプラン（`.cursor/plans/`）がある場合、原則としてその手順・PR 分割・順序の通りに実装する
+- プランを変更した方が良いと判断した場合は、実装する**前**に変更案と理由を提示してユーザーの許可を得る。無断での変更・統合・省略は禁止
+- todo は完了条件を実際に満たすまで completed にしない。未検証の項目を completed にしない
+
+## terraform（MUST NOT）
+
+- `terraform apply` / `terraform destroy` を実行しない
+- state 操作（`state rm/mv/push`、`import`、`taint`、`force-unlock`）を実行しない
+- `plan` / `validate` / `fmt` / `init`、`state list/show` は実行してよい
+- apply が必要な場面では、実行するコマンドを提示してユーザーに依頼する
+
+## git / gh（MUST）
+
+- commit までは実行してよい（ユーザーの指示がある場合のみ）
+- 作業が一段落したら**コミットせずに一度停止**し、ユーザーの差分確認を待つ。コミットはユーザーが差分を確認し、指示を出してから実行する
+- コミット指示が出ていない段階では `git add`（ステージング）も行わない
+- コミットメッセージは Conventional Commits 形式の日本語で `-m` を使って書く。1 行目のタイトルに加え、本文に対応の概要（変更点・理由）を箇条書きで含める
+- `git push` はユーザーが明示的に指示した場合のみ、承認を得て実行してよい（例:「コミットしてpushまでして」）。指示がない限り自分から push しない
+- `git merge` は実行しない。ユーザーに依頼する
+- `reset --hard` / `rebase` / `clean` / `branch -D` / `stash drop・clear` 等の破壊系、`gh pr create` / `gh pr merge` は実行前に必ずユーザーの承認を得る
+- `--no-verify` 等で git フックをスキップしない
+
+## インフラ・DB（MUST）
+
+- kubectl / helm の変更系、`gcloud ... delete` は実行前に必ずユーザーの承認を得る
+- `drizzle-kit` の直接実行による適用（`migrate` / `push` / `drop`）と、`pnpm db:push` / `db:reset` / `db:drop` は実行しない
+- `drizzle-kit generate`（`pnpm db:generate`）は実行してよい
+- 生成された `drizzle/*.sql` のレビュー後に限り、`pnpm db:migrate` を承認を得てから実行してよい
+- DB ボリュームを削除する操作（`docker compose down -v`、`docker volume rm`）は実行前に承認を得る

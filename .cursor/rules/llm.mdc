@@ -1,0 +1,24 @@
+---
+alwaysApply: true
+---
+
+# llm.mdc
+
+## LLM 実装原則
+
+- LLM 呼び出しは Provider 経由のみ。アプリ層から SDK を直接呼ばない
+- Structured Output を優先し、自由形式文字列への依存を減らす
+- Prompt は再利用可能な単位で管理し、入力/出力契約を明示する
+- Tool Calling はツール契約と失敗時挙動を先に定義してから実装する
+
+## Provider 運用
+
+- 初期 Provider は Ollama/Qwen
+- 将来 Provider（OpenAI/Claude/Gemini）追加時も同じ interface を維持する
+- Provider ごとの差分（制約、料金、応答品質）は Evals で比較する
+
+## 品質基準
+
+- 出力スキーマは型で検証する
+- LLM エラー時は再試行方針とフォールバック方針を明示する
+- 推論ログは評価に必要な最小情報を保持する

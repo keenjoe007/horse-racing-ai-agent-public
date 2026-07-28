@@ -1,0 +1,28 @@
+---
+description: Drizzle のスキーマ変更・マイグレーション手順
+globs:
+  - "src/database/**/*.ts"
+  - "drizzle.config.ts"
+  - "drizzle/**/*.sql"
+---
+
+# DB マイグレーション（Drizzle）
+
+## 手順（MUST）
+
+1. `src/database/schema.ts` を変更する
+2. `pnpm db:generate`（`drizzle-kit generate`）で `drizzle/` に SQL を生成する
+3. 生成された SQL を人間がレビューする
+4. レビュー後、`pnpm db:migrate` で適用する。実行にはユーザーの承認が必要
+
+## 禁止事項（MUST NOT）
+
+- `drizzle-kit migrate` / `push` / `drop` の直接実行（適用は `pnpm db:migrate` 経由に限る）
+- `drizzle-kit push` によるスキーマ直接反映（差分 SQL がレビューされない）
+- レビューを経ない破壊的変更（列削除、型変更、NOT NULL 追加）の適用
+- Plan やドキュメントに prisma 系コマンドを書くこと（本プロジェクトの ORM は drizzle-orm のみ）
+
+## Plan 記載時の注意
+
+- DB スキーマ変更を含む Plan では、上記 1〜4 の手順と生成 SQL のレビュー観点を明記する
+- 既存データがある場合はマイグレーションの後方互換性とロールバック方針を記載する

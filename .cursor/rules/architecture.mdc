@@ -1,0 +1,30 @@
+---
+alwaysApply: true
+---
+
+# architecture.mdc
+
+## レイヤー責務
+
+- Controller: 入出力境界、バリデーション、HTTP 応答
+- Application: ユースケース進行、依存のオーケストレーション
+- Domain: ビジネスルール、ドメイン判断
+- Infrastructure: DB/LLM/外部 API 実装
+
+## 依存方向
+
+- 外側 -> 内側のみ依存できる
+- Domain は Infrastructure の実装詳細を知らない
+- Application は interface/token 経由で依存注入する
+
+## Provider 設計
+
+- LLM 呼び出しは Provider interface 経由に限定する
+- Provider 追加時は既存ユースケースを変更しない構造を維持する
+- モデル名・接続先・タイムアウトは設定値として分離する
+
+## Clean Architecture 運用
+
+- ユースケース単位で入出力を明確に定義する
+- 1 つの変更で複数レイヤーへ影響する場合、影響範囲を先に docs 化する
+- 将来拡張を理由に未使用の抽象化を追加しない

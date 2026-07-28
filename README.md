@@ -1,0 +1,87 @@
+# Horse Racing AI Agent Project
+
+**North Star:** 複数の AI エージェントと対話しながら、ユーザー自身が納得できる意思決定を支援するマルチエージェントサービス（競馬は最初のドメイン）。
+
+詳細は [`docs/north-star.md`](docs/north-star.md) を参照。
+
+## このリポジトリの目的
+
+- North Star に沿ってサービスを一 Phase ずつ完成させながら LLM / Agent 技術を学ぶ
+- Conversation First / Persona First / On Demand Agent / Human in the Loop を実践する
+- Provider パターンで LLM ベンダーロックインを避ける
+- フェーズごとに Phase Gate で理解と成果を確認する
+
+## 技術スタック
+
+- Frontend: React, TypeScript, Tailwind CSS, shadcn/ui（Phase 10）
+- Backend: NestJS, TypeScript
+- Database: PostgreSQL, pgvector
+- 初期 LLM: Ollama, Qwen（Phase 2 以降）
+- 将来対応: OpenAI, Claude, Gemini
+
+## Prerequisites
+
+- Node.js **24.18.0**（[Volta](https://volta.sh/) 推奨。`.nvmrc` あり）
+- pnpm **10.25.0**（`package.json` の `packageManager` / Volta で固定）
+- Docker / Docker Compose
+
+```bash
+volta install node@24.18.0
+volta install pnpm@10.25.0
+```
+
+Volta 未使用の場合は [Corepack](https://nodejs.org/api/corepack.html) で pnpm を有効化する。
+
+```bash
+corepack enable
+corepack prepare pnpm@10.25.0 --activate
+```
+
+## Quick Start（Phase 0）
+
+```bash
+# 1. 依存関係
+pnpm install
+
+# 2. 環境変数（任意。未設定時は .env.example と同じデフォルト）
+cp .env.example .env
+
+# 3. DB 起動（ポート 5436）
+docker compose up -d
+
+# 4. API 起動（ポート 3366）
+pnpm run start:dev
+```
+
+### 動作確認
+
+```bash
+curl http://localhost:3366/health
+curl http://localhost:3366/health/db
+pnpm run test:e2e
+pnpm run lint
+```
+
+## 進め方（対話型進行プロトコル）
+
+1. 相談・要件整理
+2. Plan 作成（`north-star.md` / `roadmap.md` と整合）
+3. Plan Review
+4. ユーザー承認
+5. 実装
+6. Self Review
+7. Phase Gate 対話
+8. 次 Phase へ
+
+各ステップで停止し、明示的な指示があるまで次へ進みません。
+
+## docs
+
+- [`docs/north-star.md`](docs/north-star.md) — ビジョン・設計原則・Phase 概要（**正本**）
+- [`docs/roadmap.md`](docs/roadmap.md) — Phase 詳細・完了条件
+- [`docs/requirements.md`](docs/requirements.md) — 機能・非機能要件
+- [`docs/architecture.md`](docs/architecture.md) — 技術構成
+- [`docs/db-design.md`](docs/db-design.md) — DB ドラフト
+- [`docs/decisions.md`](docs/decisions.md) — ADR
+
+Phase 専用 docs（`tools.md`, `prompt-design.md`, `personas.md`, `rag.md`, `evals.md`）は該当 Phase の Plan 前に作成する。
