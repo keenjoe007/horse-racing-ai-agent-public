@@ -221,7 +221,7 @@ Selected Agent
 | 12    | Production          | 本番運用                      |
 | 13    | Polish              | UX改善・サービス完成          |
 
-運用上の詳細（成果物・完了条件・Phase Gate）は `roadmap.md` を参照する。
+運用上の詳細（**Step 表**・成果物・Learning Gate・Phase Gate）は `roadmap.md` を参照する。
 
 ---
 

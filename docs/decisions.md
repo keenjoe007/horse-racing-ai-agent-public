@@ -149,3 +149,20 @@
   - Node / pnpm ともにプロジェクト単位で再現可能
 - デメリット:
   - npm 前提の手順・資料との差分が出る
+
+## ADR-0012: Phase 内 Step 進行を導入する
+
+- 日付: 2026-07-28
+- 内容: 各 Phase を Step に分割し、Step ごとに Learning Gate → Build → Reflect で進める
+- 理由:
+  - Plan Review だけでは学習にならないため
+  - 小さな成果物と理解確認を繰り返す方が North Star の「サービスを一歩ずつ完成」に合うため
+- ルール:
+  - **Learning Gate**（Build 前の理解チェック）を必須とする
+  - `/review-plan` は毎 Step 必須にせず、大きい Step / Phase umbrella Plan のみ
+  - Step 表は `docs/roadmap.md` に Phase 0〜13 一括で定義
+- メリット:
+  - 学習と実装のリズムが明確
+  - Phase 1 から段階的に着手できる
+- デメリット:
+  - roadmap / Plan の記述量が増える

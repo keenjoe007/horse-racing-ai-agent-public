@@ -11,42 +11,92 @@ alwaysApply: true
 - フェーズ専用 docs は該当 Phase の Plan 作成前に追加する
 - Plan 作成前に `docs/north-star.md` と `docs/roadmap.md` を読み、**対応するサービス機能**を Plan に記載する
 
+## Plan ファイル配置（MUST）
+
+Cursor Plan view を使うため、Plan は次の形式・配置に従う。
+
+### ディレクトリ
+
+```
+.cursor/plans/
+├── phase-0/
+│   └── umbrella.plan.md
+├── phase-1/
+│   ├── umbrella.plan.md
+│   └── step-1.2-schema.plan.md   # 大きい Step のみ（任意）
+└── refactor-auth.plan.md         # Phase 外 → 直下
+```
+
+- **Phase 関連**: `.cursor/plans/phase-{N}/` に置く
+- **Phase 全体像**: `umbrella.plan.md`（Phase 開始時に作成）
+- **Step ミニ Plan**: `step-{N.M}-{slug}.plan.md`（大きい Step のみ・任意。全 Step 分を事前作成しない）
+- **Phase / Step 外**: `.cursor/plans/` 直下
+
+### ファイル形式
+
+- 拡張子は **`.plan.md`**（`.md` のみは Plan view にならない）
+- 先頭に YAML frontmatter を置く:
+  - `name`（必須）
+  - `overview`（必須）
+  - `todos`（必須。各 todo に `id`, `content`, `status`）
+  - `isProject`（任意）
+- frontmatter の下に Markdown 本文（Phase umbrella / Step ミニ Plan の必須項目）
+
 ## 対話型進行プロトコル（MUST）
 
-進行は次の順序に固定する。
+### Phase レベル
 
 1. 相談・要件整理
-2. Plan 作成
-3. Plan Review（`/review-plan`）
+2. **Phase umbrella Plan** 作成（Step 一覧・スコープ）
+3. （任意）Plan Review（`/review-plan`）
 4. ユーザー承認
-5. 実装
-6. Self Review
-7. Phase Gate 対話
-8. 次 Phase
+5. Step を順に完了（下記 Step プロトコル）
+6. Phase Gate 対話
+7. 次 Phase
+
+### Step レベル（学習の本体）
+
+各 Step は次の順で進める。詳細は `docs/roadmap.md` の Step 表を参照。
+
+1. **Learn** — 題材・概念の提示
+2. **Discuss** — 壁打ち・方針決定
+3. **Learning Gate** — 理解チェック（**Build 前に必須**。自分の言葉で説明できる状態）
+4. （任意）ミニ Plan / `/review-plan` — 大きい Step のみ
+5. **Build** — 実装
+6. **Verify** — 動作確認
+7. **Reflect** — 振り返り（`decisions.md` に短く記録可）
 
 ### 停止ポイント
 
-- 3 完了時: 実装せず停止し、承認を待つ
-- 5 完了時: コミットせず停止し、差分確認を待つ
-- 7 完了時: ユーザーが「次 Phase へ」と言うまで次に進まない
+- Learning Gate 前: 理解が不十分なら Build しない
+- Phase umbrella Plan 承認前: Step の実装を開始しない
+- 各 Step の Build 完了後: コミットせず停止し、差分確認を待つ（ユーザー指示がある場合を除く）
+- Phase Gate 前: ユーザーが「次 Phase へ」と言うまで次 Phase に進まない
 
 ### 禁止事項
 
-- 明示承認前に実装を開始しない
-- 現 Phase の Plan 外タスクへ着手しない
+- Learning Gate を飛ばして Build しない
+- 明示承認前に Step / Phase 外タスクへ着手しない
 - 1 回の応答で Plan 作成から次 Phase 準備まで一気に進めない
+- `/review-plan` を Learning Gate の代わりにしない
 
 ## Plan の必須項目
 
+### Phase umbrella Plan
+
 - 目的
 - **North Star 対応**（どのサービス機能に効く Phase か）
-- 変更箇所
-- 影響範囲
-- リスク
-- 実装手順
-- テスト方針
+- **Step 一覧**（`roadmap.md` と整合）
+- 変更箇所・影響範囲・リスク
 - やらないこと
 - Phase Gate 通過条件
+
+### Step ミニ Plan（大きい Step のみ・任意）
+
+- Step 番号と Learning Gate で確認した理解
+- 変更ファイル
+- 実装手順・テスト方針
+- やらないこと
 
 ## Self Review（MUST）
 

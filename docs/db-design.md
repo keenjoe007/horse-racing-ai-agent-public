@@ -1,81 +1,161 @@
 # db-design.md
 
-このドキュメントは **ドラフト**。Phase1 の Plan で `requirements.md` と突き合わせて確定する。
+Phase 1 スコープ（`races` / `horses` / `jockeys` / `horse_race_entries`）を **確定** する。
+predictions・RAG 系テーブルは Phase 1 では作成しない。
 
 ## 方針
 
 - DB は PostgreSQL を採用する
-- 文書検索に pgvector を利用する
-- ドメインデータと RAG 文書データを論理的に分離する
+- Phase 1 は **出走事実データ** のみ。予想・RAG は後 Phase
+- `horses` / `jockeys` はマスタとして 1 实体 1 レコード。レースごとに増やさない
+- レースと馬の多対多は **`horse_race_entries`** 中間テーブルで表現する
+- **枠番**は DB に持たない。JRA ルールで `horse_number` + 出走頭数から Domain 層で算出する
+- ドメインデータと RAG 文書データを論理的に分離する（RAG テーブルは Phase 5）
 
-## 初期 ER（ドラフト）
+## Phase 1 ER
 
 ```mermaid
 flowchart LR
-  races[Races] --> entries[Entries]
-  horses[Horses] --> entries
-  races --> predictions[Predictions]
-  horses --> predictions
-  documents[Documents] --> embeddings[Embeddings]
+  races[races] --> horse_race_entries[horse_race_entries]
+  horses[horses] --> horse_race_entries
+  jockeys[jockeys] --> horse_race_entries
 ```
 
-## テーブル草案（ドラフト）
+## 共通: 監査列
+
+Phase 1 の全テーブルに以下を付ける。
+
+| 列           | 型            | 制約                      |
+| ------------ | ------------- | ------------------------- |
+| `created_at` | `timestamptz` | NOT NULL, default `now()` |
+| `updated_at` | `timestamptz` | NOT NULL, default `now()` |
+
+`updated_at` は更新時に Application 層でセットする（Phase 1 では DB トリガーは使わない）。
+
+## Phase 1 テーブル（確定）
 
 ### races
 
-- `id` (PK)
-- `race_date`
-- `track`
-- `distance`
-- `surface`
+| 列           | 型            | 制約                            | 説明                 |
+| ------------ | ------------- | ------------------------------- | -------------------- |
+| `id`         | `uuid`        | PK, default `gen_random_uuid()` | レース ID            |
+| `race_date`  | `date`        | NOT NULL                        | 開催日               |
+| `track`      | `varchar(32)` | NOT NULL                        | 競馬場（例: `東京`） |
+| `distance`   | `integer`     | NOT NULL                        | 距離（m）            |
+| `surface`    | `varchar(8)`  | NOT NULL                        | `turf` / `dirt`      |
+| `created_at` | `timestamptz` | NOT NULL, default `now()`       | 作成日時             |
+| `updated_at` | `timestamptz` | NOT NULL, default `now()`       | 更新日時             |
 
 ### horses
 
-- `id` (PK)
-- `name`
-- `sex`
-- `age`
+| 列           | 型            | 制約                            | 説明                                  |
+| ------------ | ------------- | ------------------------------- | ------------------------------------- |
+| `id`         | `uuid`        | PK, default `gen_random_uuid()` | 馬 ID（レース横断で不変）             |
+| `name`       | `varchar(64)` | NOT NULL                        | 馬名                                  |
+| `sex`        | `varchar(8)`  | NOT NULL                        | `male` / `female` / `gelding`         |
+| `birth_date` | `date`        | NOT NULL                        | 生年月日。年齢は `race_date` から算出 |
+| `created_at` | `timestamptz` | NOT NULL, default `now()`       | 作成日時                              |
+| `updated_at` | `timestamptz` | NOT NULL, default `now()`       | 更新日時                              |
 
-### entries
+**設計意図:** `age` 列は持たない。同じ馬が複数レースに出走しても `horses` レコードは 1 つのまま。出走履歴は `horse_race_entries` 経由で辿る。
 
-- `id` (PK)
-- `race_id` (FK -> races.id)
-- `horse_id` (FK -> horses.id)
-- `gate_number`
-- `jockey`
+### jockeys
 
-### predictions
+| 列           | 型            | 制約                            | 説明                               |
+| ------------ | ------------- | ------------------------------- | ---------------------------------- |
+| `id`         | `uuid`        | PK, default `gen_random_uuid()` | 騎手 ID                            |
+| `name`       | `varchar(64)` | NOT NULL, UNIQUE                | 騎手名（Phase 1 は名前一意で十分） |
+| `created_at` | `timestamptz` | NOT NULL, default `now()`       | 作成日時                           |
+| `updated_at` | `timestamptz` | NOT NULL, default `now()`       | 更新日時                           |
 
-- `id` (PK)
-- `race_id` (FK -> races.id)
-- `horse_id` (FK -> horses.id)
-- `model_name`
-- `reasoning_json`
-- `created_at`
+**設計意図:** 騎手名の表記ゆれを防ぎ、同一騎手の出走履歴を `horse_race_entries` 経由で集約できる。
 
-### documents
+### horse_race_entries
 
-- `id` (PK)
-- `title`
-- `content`
-- `category`
-- `created_at`
+レース（`races`）・馬（`horses`）・騎手（`jockeys`）を結ぶ **中間テーブル**。
+1 行 = 「あるレースに、ある馬が、ある馬番・騎手で出走した」事実。
 
-### embeddings
+| 列             | 型            | 制約                            | 説明                      |
+| -------------- | ------------- | ------------------------------- | ------------------------- |
+| `id`           | `uuid`        | PK, default `gen_random_uuid()` | 出走エントリ ID           |
+| `race_id`      | `uuid`        | NOT NULL, FK → `races.id`       | レース                    |
+| `horse_id`     | `uuid`        | NOT NULL, FK → `horses.id`      | 馬                        |
+| `jockey_id`    | `uuid`        | NOT NULL, FK → `jockeys.id`     | 騎手                      |
+| `horse_number` | `smallint`    | NOT NULL                        | 馬番（1–N、レース内一意） |
+| `created_at`   | `timestamptz` | NOT NULL, default `now()`       | 作成日時                  |
+| `updated_at`   | `timestamptz` | NOT NULL, default `now()`       | 更新日時                  |
 
-- `id` (PK)
-- `document_id` (FK -> documents.id)
-- `embedding` (vector)
-- `content_tsv` (tsvector)
+**UNIQUE 制約**
 
-## インデックス方針（ドラフト）
+| 名前（案）                                    | 列                        | 意図                          |
+| --------------------------------------------- | ------------------------- | ----------------------------- |
+| `horse_race_entries_race_horse_unique`        | `(race_id, horse_id)`     | 同一レースに同じ馬は 1 回だけ |
+| `horse_race_entries_race_horse_number_unique` | `(race_id, horse_number)` | 1 レース内で馬番は重複しない  |
 
-- `embeddings.embedding` に ANN インデックス（HNSW 予定）
-- `embeddings.content_tsv` に全文検索インデックス
-- `predictions` は `race_id`、`created_at` で検索最適化
+**インデックス（Phase 1）**
 
-## 未決事項
+- `horse_race_entries.race_id`
+- `horse_race_entries.horse_id` — 馬の出走履歴取得用
+- `horse_race_entries.jockey_id` — 騎手の出走履歴取得用
 
-- 最初の最適チャンクサイズ
-- Embedding 次元数
+**Phase 1 で意図的に省略（列として持たない）**
+
+- **枠番** — 下記「枠番の算出」参照
+- 斤量・オッズ・着順（Tool / API 拡張時に列追加可能）
+
+## 枠番の算出（DB 外・Domain 層）
+
+JRA では **出走頭数 + 馬番** から枠番が決定的に決まる（9 頭以上では同一枠に複数頭あり得る）。
+Phase 1 は **JRA ルール固定** とし、lookup テーブルまたは関数を Domain 層に置く。
+
+```
+fieldSize = COUNT(horse_race_entries WHERE race_id = ?)
+gateNumber = resolveGateNumber(horseNumber, fieldSize)  // JRA ルール
+```
+
+DB に `gate_number` を持たない理由:
+
+- 馬番と頭数から導出可能（冗長）
+- 9 頭以上で枠番が被るため `(race_id, gate_number)` UNIQUE は不適切
+
+## 年齢の扱い
+
+アプリケーションまたは SQL で算出する。例:
+
+```sql
+date_part('year', age(r.race_date, h.birth_date)) AS age_at_race
+```
+
+## 将来 Phase のテーブル（Phase 1 では未作成）
+
+### predictions（Phase 2 以降）
+
+LLM / モデル出力。事実データではないため Phase 1 には含めない。
+
+- `race_id`, `horse_id`, `model_name`, `reasoning_json`, `created_at`, `updated_at` 等
+
+### documents / embeddings（Phase 5）
+
+RAG 用。ドメインテーブルと分離。
+
+```mermaid
+flowchart LR
+  races[races] --> horse_race_entries[horse_race_entries]
+  horses[horses] --> horse_race_entries
+  jockeys[jockeys] --> horse_race_entries
+  races -.-> predictions[predictions_Phase2+]
+  horses -.-> predictions
+  documents[documents_Phase5] --> embeddings[embeddings_Phase5]
+```
+
+## インデックス方針（将来）
+
+- `embeddings.embedding` — ANN（HNSW 予定、Phase 5）
+- `embeddings.content_tsv` — 全文検索（Phase 5）
+- `predictions` — `race_id`, `created_at`（Phase 2 以降）
+
+## 未決事項（Phase 1 外）
+
+- 枠番 lookup の実装場所（Domain 純関数 vs 設定ファイル）— Step 1.3 以降で決定
+- RAG: 最適チャンクサイズ、Embedding 次元数
 - RAG とドメインクエリの重みづけ戦略

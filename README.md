@@ -62,6 +62,25 @@ pnpm run test:e2e
 pnpm run lint
 ```
 
+エンドポイント一覧の手動確認は [`requests.http`](requests.http)（REST Client）でも実行できる。
+
+### Phase 1 API（読み取り・Step 1.3）
+
+| Method | Path                     | 説明                    |
+| ------ | ------------------------ | ----------------------- |
+| `GET`  | `/races`                 | レース一覧              |
+| `GET`  | `/races/:raceId/entries` | 出走表（馬・騎手 JOIN） |
+
+```bash
+curl http://localhost:3366/races
+curl http://localhost:3366/races/<race-uuid>/entries
+```
+
+## 進め方（Step 進行）
+
+Phase 内は **Step** 単位で学習 → 理解確認 → 実装 → 振り返りを繰り返す。  
+詳細は [`docs/roadmap.md`](docs/roadmap.md) の Step 表を参照。
+
 ## 進め方（対話型進行プロトコル）
 
 1. 相談・要件整理

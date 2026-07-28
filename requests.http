@@ -1,0 +1,23 @@
+# 手動 API 確認用（VS Code / Cursor REST Client）
+# `pnpm run start:dev` 起動後、各リクエスト上の "Send Request" を実行
+
+@baseUrl = http://localhost:3366
+@raceId = 00000000-0000-0000-0000-000000000001
+
+### Health（DB 不要）
+GET {{baseUrl}}/health
+
+### Health DB（PostgreSQL 起動必須）
+GET {{baseUrl}}/health/db
+
+### レース一覧
+GET {{baseUrl}}/races
+
+### レース出走表（@raceId を存在する UUID に差し替え）
+GET {{baseUrl}}/races/{{raceId}}/entries
+
+### レース出走表 — 404 確認用（存在しない UUID）
+GET {{baseUrl}}/races/00000000-0000-0000-0000-000000000099/entries
+
+### レース出走表 — 400 確認用（UUID 形式不正）
+GET {{baseUrl}}/races/not-a-uuid/entries

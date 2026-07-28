@@ -19,6 +19,10 @@ alwaysApply: true
 
 ## テスト方針
 
+- テストは実装と **同じディレクトリ** に置く（`test/` 直下にまとめない）
+- ファイル名は **`.spec.ts` で終える**（IDE のテストアイコン判別のため）
+  - **ユニット**（Service / Repository 等）: `{対象}.spec.ts` のみ。**`e2e` は付けない**（例: `races.service.spec.ts`）
+  - **e2e**（HTTP 結合）: `{対象}.e2e.spec.ts`（例: `races.controller.e2e.spec.ts`）
 - フェーズごとに最小限の動作確認手順を docs に残す
 - 新規実装は正常系だけでなく主要失敗パターンも確認する
 - 既存挙動を壊す変更では回帰確認を行う

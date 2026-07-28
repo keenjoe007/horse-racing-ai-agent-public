@@ -54,6 +54,10 @@ North Star: `docs/north-star.md`
 - Multi-Agent 合議の本実装（Phase 7 以降）
 - 本格的 Evals 自動化（Phase 8 以降）
 
+## 進行（Step 制）
+
+各 Phase は `roadmap.md` の **Step 表**に従う。Step ごとに Learning Gate（理解確認）→ Build → Reflect を行う。
+
 ## Phase 0 完了条件
 
 - [x] NestJS API がルート直下で起動する（ポート 3366）
@@ -63,12 +67,23 @@ North Star: `docs/north-star.md`
 - [x] `npm run lint` がエラー 0
 - [x] Node.js 24.18.0 を `.nvmrc` / `engines` で固定
 - [x] README に Quick Start 手順がある
-- [ ] Phase Gate で構成を説明できる（ユーザー確認待ち）
+- [ ] Phase Gate で構成を説明できる（Step 0.1〜0.6 完了扱い）
 
-## Phase 1 完了条件（ドラフト・Plan 承認時に確定）
+## Phase 1 進行（Step 表は roadmap.md）
 
-- [ ] 最小ドメインスキーマが DB に適用されている
+| Step | 内容                                | 状態 |
+| ---- | ----------------------------------- | ---- |
+| 1.1  | ドメイン設計（`db-design.md` 確定） | ✅   |
+| 1.2  | スキーマ + migrate                  | ✅   |
+| 1.3  | 読み取り API                        | ✅   |
+| 1.4  | Tool 契約（`tools.md`）             | ⬜   |
+| 1.5  | Tool 実行 API                       | ⬜   |
+
+## Phase 1 完了条件（Step 1.1〜1.5 完了時）
+
+- [x] 最小ドメインスキーマが DB に適用されている
 - [ ] レース情報取得 Tool が定義・実行できる
 - [ ] Tool 失敗時の挙動が仕様化されている
-- [ ] `tools.md` / `db-design.md` が確定している
+- [x] `db-design.md` が確定している
+- [ ] `tools.md` が確定している
 - [ ] Phase Gate で Tool と DB の責務を説明できる
