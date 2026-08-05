@@ -202,26 +202,39 @@ Selected Agent
 
 # Phase Mapping（概要）
 
-各Phaseは「技術を学ぶ」だけでなく「最終サービスのどの機能になるのか」を対応付ける。
+ロードマップは2段階に分かれる。各Phaseは「技術を学ぶ」だけでなく「Race Agent／最終サービスのどの機能になるのか」を対応付ける。
 
-| Phase | 学習テーマ          | サービス機能                  |
-| ----- | ------------------- | ----------------------------- |
-| 0     | Foundation          | プロジェクト基盤              |
-| 1     | Tool Calling        | レース情報取得                |
-| 2     | Structured Output   | Agent回答生成                 |
-| 3     | Persona Design      | Persona Agent                 |
-| 4     | Memory              | 会話継続                      |
-| 5     | RAG                 | 過去レース検索                |
-| 6     | Workflow            | 推論フロー                    |
-| 7     | Multi-Agent         | AI討論・反論                  |
-| 8     | Evaluation          | 回答品質評価                  |
-| 9     | Agent Orchestration | Supervisor・Editor・Consensus |
-| 10    | Frontend            | チャットUI                    |
-| 11    | Optimization        | キャッシュ・速度改善          |
-| 12    | Production          | 本番運用                      |
-| 13    | Polish              | UX改善・サービス完成          |
+## Part 1: Race Agent Development（`roadmap.md`）
 
-運用上の詳細（**Step 表**・成果物・Learning Gate・Phase Gate）は `roadmap.md` を参照する。
+単体 Race Agent を育て、Evaluationによる継続改善サイクルを完成させる。
+
+| Phase | Race Agentの成長       | Learningテーマ                  |
+| ----- | ---------------------- | ------------------------------- |
+| 0     | 開発の土台ができる     | Foundation                      |
+| 1     | レース情報を取得できる | Tool Calling                    |
+| 2     | 順位予想ができる       | LLM Provider, Structured Output |
+| 3     | 理由を説明できる       | Prompt Engineering              |
+| 4     | 会話を継続できる       | Memory                          |
+| 5     | 過去レースを検索できる | RAG, Embedding                  |
+| 6     | 推論Workflowを持つ     | Workflow                        |
+| 7     | 評価できる             | Evaluation, LLM Judge           |
+| 8     | 改善サイクルが完成する | 継続的改善Workflow              |
+
+## Part 2: Service Expansion（`roadmap-part2.md`・将来）
+
+Race Agent完成後、Persona化とMulti-Agent、チャットUXを積み上げる。
+
+| テーマ              | サービス機能                  |
+| ------------------- | ----------------------------- |
+| Persona Design      | Persona Agent                 |
+| Multi-Agent         | AI討論・反論                  |
+| Agent Orchestration | Supervisor・Editor・Consensus |
+| Frontend            | チャットUI                    |
+| Optimization        | キャッシュ・速度改善          |
+| Production          | 本番運用                      |
+| Polish              | UX改善・サービス完成          |
+
+運用上の詳細（**Step 表**・成果物・Learning Gate・Phase Gate）は `roadmap.md`（Part 1）/ `roadmap-part2.md`（Part 2）を参照する。
 
 ---
 

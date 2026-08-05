@@ -76,6 +76,18 @@ curl http://localhost:3366/races
 curl http://localhost:3366/races/<race-uuid>/entries
 ```
 
+### Phase 1 Tool API（Step 1.5）
+
+```bash
+# 手動確認用 seed（最小データ）
+pnpm run db:seed
+
+# Tool 実行 API
+curl -X POST http://localhost:3366/tools/execute \
+  -H "Content-Type: application/json" \
+  -d '{"name":"list_races","input":{}}'
+```
+
 ## 進め方（Step 進行）
 
 Phase 内は **Step** 単位で学習 → 理解確認 → 実装 → 振り返りを繰り返す。  

@@ -1,7 +1,41 @@
-# roadmap.md
+# roadmap.md — Race Agent Development編（Part 1）
 
-North Star（`docs/north-star.md`）に沿い、**サービスを一歩ずつ完成させながら学習する順**で Phase を設計する。
-各 Phase は **Step** に分割し、Step ごとに理解を確認してから実装する。
+North Star（`docs/north-star.md`）の中でも、**単体 Race Agent を育て、継続的に改善できる状態まで完成させる**部分を対象とする。
+Persona Design・Multi-Agent・Chat UX 等、複数 Agent とサービス全体に関わる機能は `docs/roadmap-part2.md`（将来）に引き継ぐ。
+
+## Race Agent の定義
+
+**Race Agent** とは、レースを分析・推論する単体 Agent である。
+入力（レース情報、過去データ 等）に対して分析・推論を行い、出力（予想、説明、応答 等）を返す。
+具体的にどの分析軸・出力形式を持つかは Phase を通じて拡張されていく。
+
+## このロードマップ（Part 1）のゴール
+
+Race Agent の最初の実装として、レース情報を入力に
+
+- 順位予想
+- 買い目提案
+- 理由生成
+
+を行える状態を完成させ、Evaluation を組み込んで継続的に改善できる状態にする。
+
+```
+Race情報取得
+  ↓
+Race Agent
+  ↓
+順位予想
+  ↓
+レース結果
+  ↓
+Evaluation
+  ↓
+改善
+  ↓
+再評価
+```
+
+各 Phase は「どの技術を学ぶか」ではなく **Race Agent がどのように成長するか** を成果物として設計する。
 
 ## 進行ルール
 
@@ -32,26 +66,21 @@ Learn → Discuss → Learning Gate → （任意）ミニ Plan / review-plan �
 
 ## Phase 一覧（概要）
 
-| Phase  | 学習テーマ          | サービス機能                  | Step 数 | 主 docs                    |
-| ------ | ------------------- | ----------------------------- | ------- | -------------------------- |
-| **0**  | Foundation          | プロジェクト基盤              | 6       | `requirements.md`          |
-| **1**  | Tool Calling        | レース情報取得                | 5       | `db-design.md`, `tools.md` |
-| **2**  | Structured Output   | Agent 回答生成                | 4       | `prompt-design.md`         |
-| **3**  | Persona Design      | Persona Agent                 | 4       | `personas.md`              |
-| **4**  | Memory              | 会話継続                      | 3       | `architecture.md`          |
-| **5**  | RAG                 | 過去レース検索                | 4       | `rag.md`                   |
-| **6**  | Workflow            | 推論フロー                    | 3       | `architecture.md`          |
-| **7**  | Multi-Agent         | AI 討論・反論                 | 3       | `architecture.md`          |
-| **8**  | Evaluation          | 回答品質評価                  | 3       | `evals.md`                 |
-| **9**  | Agent Orchestration | Supervisor・Editor・Consensus | 3       | `architecture.md`          |
-| **10** | Frontend            | チャット UI                   | 3       | `requirements.md`          |
-| **11** | Optimization        | キャッシュ・速度改善          | 2       | `decisions.md`             |
-| **12** | Production          | 本番運用                      | 2       | `architecture.md`          |
-| **13** | Polish              | UX 改善・完成                 | 2       | `north-star.md`            |
+| Phase | Race Agent の成長      | Learning テーマ                 | Deliverables（ユーザー視点）                                   | Step 数 | 主 docs                    | 状態      |
+| ----- | ---------------------- | ------------------------------- | -------------------------------------------------------------- | ------- | -------------------------- | --------- |
+| **0** | 開発の土台ができる     | Foundation                      | API・DB が動く開発環境                                         | 6       | `requirements.md`          | ✅ 完了   |
+| **1** | レース情報を取得できる | Tool Calling                    | レース・出走馬情報を API / Tool 経由で取得できる               | 5       | `db-design.md`, `tools.md` | 🔶 進行中 |
+| **2** | 順位予想ができる       | LLM Provider, Structured Output | レース情報を渡すと構造化された順位予想が返る                   | 4       | `prompt-design.md`         | ⬜ 未着手 |
+| **3** | 理由を説明できる       | Prompt Engineering、出力拡張    | 順位予想 + 買い目提案 + 理由がセットで返る                     | 4       | `prompt-design.md`         | ⬜ 未着手 |
+| **4** | 会話を継続できる       | Memory                          | 同じレースについて追加質問できる（例:「11 番は？」）           | 3       | `architecture.md`          | ⬜ 未着手 |
+| **5** | 過去レースを検索できる | RAG, Embedding                  | 過去の類似レースを根拠として引用した予想理由が返る             | 4       | `rag.md`                   | ⬜ 未着手 |
+| **6** | 推論 Workflow を持つ   | Workflow                        | 取得 → 分析 → 予想 → 説明のフローが再現可能な形で残る          | 3       | `architecture.md`          | ⬜ 未着手 |
+| **7** | 評価できる             | Evaluation, LLM Judge           | 予想の品質を指標・LLM Judge でスコア確認できる                 | 3       | `evals.md`                 | ⬜ 未着手 |
+| **8** | 改善サイクルが完成する | 継続的改善 Workflow             | 評価結果から Prompt を改善し、回帰テストで劣化なく再評価できる | 3       | `evals.md`, `decisions.md` | ⬜ 未着手 |
 
 ---
 
-## Phase 0: Foundation — プロジェクト基盤
+## Phase 0: Foundation — 開発の土台ができる
 
 **Phase Gate 例:** なぜ Provider 前に DB 基盤だけ用意したか？migrate を Phase 0 でやらなかった理由は？
 
@@ -66,63 +95,65 @@ Learn → Discuss → Learning Gate → （任意）ミニ Plan / review-plan �
 
 ---
 
-## Phase 1: Tool Calling — レース情報取得
+## Phase 1: Tool Calling — レース情報を取得できる
 
 **Phase Gate 例:** Tool を使う判断条件は？DB と Tool の責務分担は？
 
-**含めないもの:** LLM 推論、Persona、チャット UI
+**含めないもの:** LLM 推論、買い目・理由生成、チャット
 
-| Step | 学習テーマ   | 成果物                                                               | Learning Gate 例                                          | 状態      |
-| ---- | ------------ | -------------------------------------------------------------------- | --------------------------------------------------------- | --------- |
-| 1.1  | ドメイン設計 | `db-design.md` 確定（races / horses / jockeys / horse_race_entries） | 3+1 テーブルに分けた理由は？枠番を DB に持たない理由は？  | ✅ 完了   |
-| 1.2  | スキーマ適用 | Drizzle schema、`drizzle-kit generate`、migrate 適用                 | generate と migrate の違いは？誰が migrate を実行するか？ | ✅ 完了   |
-| 1.3  | 読み取り層   | Repository、GET races / entries API                                  | Controller が DB を直接触らない理由は？                   | ✅ 完了   |
-| 1.4  | Tool 契約    | `tools.md`、Tool 入出力型（JSON Schema 等）                          | Tool の入力・出力・失敗をどう定義するか？                 | ⬜ 未着手 |
-| 1.5  | Tool 実行    | Tool 実行 API、エラーハンドリング、seed データ                       | Tool 失敗時に API は何を返すか？                          | ⬜ 未着手 |
-
----
-
-## Phase 2: Structured Output — Agent 回答生成
-
-**Phase Gate 例:** なぜ Provider を Application から直接呼ばないか？
-
-| Step | 学習テーマ        | 成果物                               | Learning Gate 例                              | 状態      |
-| ---- | ----------------- | ------------------------------------ | --------------------------------------------- | --------- |
-| 2.1  | LLM Provider      | Provider interface、Ollama/Qwen 実装 | Infrastructure に閉じる理由は？               | ⬜ 未着手 |
-| 2.2  | Prompt 契約       | `prompt-design.md`、入出力の責務     | Prompt をどこに置くか（Persona 前の最小版）？ | ⬜ 未着手 |
-| 2.3  | Structured Output | Zod 等で出力スキーマ検証             | 自由形式文字列に頼らない理由は？              | ⬜ 未着手 |
-| 2.4  | 推論 API          | Tool 結果 → 構造化回答 API           | 推論 API の入力に Tool 結果だけ渡す理由は？   | ⬜ 未着手 |
+| Step | 学習テーマ   | 成果物                                                               | Learning Gate 例                                          | 状態    |
+| ---- | ------------ | -------------------------------------------------------------------- | --------------------------------------------------------- | ------- |
+| 1.1  | ドメイン設計 | `db-design.md` 確定（races / horses / jockeys / horse_race_entries） | 3+1 テーブルに分けた理由は？枠番を DB に持たない理由は？  | ✅ 完了 |
+| 1.2  | スキーマ適用 | Drizzle schema、`drizzle-kit generate`、migrate 適用                 | generate と migrate の違いは？誰が migrate を実行するか？ | ✅ 完了 |
+| 1.3  | 読み取り層   | Repository、GET races / entries API                                  | Controller が DB を直接触らない理由は？                   | ✅ 完了 |
+| 1.4  | Tool 契約    | `tools.md`、Tool 入出力型（JSON Schema 等）                          | Tool の入力・出力・失敗をどう定義するか？                 | ✅ 完了 |
+| 1.5  | Tool 実行    | Tool 実行 API、エラーハンドリング、seed データ                       | Tool 失敗時に API は何を返すか？                          | ✅ 完了 |
 
 ---
 
-## Phase 3: Persona Design — Persona Agent
+## Phase 2: Structured Output — 順位予想ができる
 
-**Phase Gate 例:** Persona を分ける評価軸は何か？
+**Phase Gate 例:** なぜ Provider を Application から直接呼ばないか？順位予想の出力契約は何が最小か？
 
-**注記:** Evaluation は Phase 8 まで stub でよい
+**含めないもの:** 買い目提案・理由生成（Phase 3）、Persona 差し替え（Part 2）
 
-| Step | 学習テーマ     | 成果物                                               | Learning Gate 例                               | 状態      |
-| ---- | -------------- | ---------------------------------------------------- | ---------------------------------------------- | --------- |
-| 3.1  | Persona モデル | `personas.md`、Persona = Personality + Prompt + Tool | 4 要素の責務分担は？                           | ⬜ 未着手 |
-| 3.2  | 初版 Persona   | Data Agent（1 体）の会話 API                         | 最初の Persona を Data にした理由は？          | ⬜ 未着手 |
-| 3.3  | Persona 切替   | リクエストで Persona を選ぶ機構                      | Prompt / Tool の差分はどこで切り替えるか？     | ⬜ 未着手 |
-| 3.4  | 2 体目         | Longshot Agent 等、出力差分の確認                    | 同じレースで結論が変わることをどう確認するか？ | ⬜ 未着手 |
+| Step | 学習テーマ        | 成果物                                       | Learning Gate 例                             | 状態      |
+| ---- | ----------------- | -------------------------------------------- | -------------------------------------------- | --------- |
+| 2.1  | LLM Provider      | Provider interface、Ollama/Qwen 実装         | Infrastructure に閉じる理由は？              | ⬜ 未着手 |
+| 2.2  | Prompt 契約       | `prompt-design.md`（順位予想の入出力の責務） | 順位予想 Prompt に何を含め、何を含めないか？ | ⬜ 未着手 |
+| 2.3  | Structured Output | Zod 等で順位予想スキーマを検証               | 自由形式文字列に頼らない理由は？             | ⬜ 未着手 |
+| 2.4  | 推論 API          | Tool 結果 → 順位予想 JSON を返す API         | 推論 API の入力に Tool 結果だけ渡す理由は？  | ⬜ 未着手 |
 
 ---
 
-## Phase 4: Memory — 会話継続
+## Phase 3: Persona 手前の Prompt 拡張 — 理由を説明できる
+
+**Phase Gate 例:** 予想・買い目・理由を1レスポンスにまとめる設計の妥当性は？
+
+**含めないもの:** 複数 Persona（Part 2）、会話継続（Phase 4）
+
+| Step | 学習テーマ                 | 成果物                                      | Learning Gate 例                                 | 状態      |
+| ---- | -------------------------- | ------------------------------------------- | ------------------------------------------------ | --------- |
+| 3.1  | 買い目スキーマ             | 買い目提案の出力スキーマ拡張                | 買い目をどう構造化するか（単勝/複勝/馬連 等）？  | ⬜ 未着手 |
+| 3.2  | 理由生成 Prompt            | 順位・買い目の根拠を言語化する Prompt 設計  | 「なぜその順位か」を Prompt にどう組み込むか？   | ⬜ 未着手 |
+| 3.3  | 理由付き Structured Output | 理由フィールドを含むスキーマ検証            | 自由記述の理由文とスキーマ検証をどう両立するか？ | ⬜ 未着手 |
+| 3.4  | 統合 API                   | 順位予想 + 買い目 + 理由を1レスポンスで返す | 3要素を1回の LLM 呼び出しで返す理由は？          | ⬜ 未着手 |
+
+---
+
+## Phase 4: Memory — 会話を継続できる
 
 **Phase Gate 例:** 短期 Memory と将来の長期 Memory の境界は？
 
 | Step | 学習テーマ       | 成果物                            | Learning Gate 例                 | 状態      |
 | ---- | ---------------- | --------------------------------- | -------------------------------- | --------- |
-| 4.1  | 会話モデル       | スレッド / メッセージの DB モデル | スレッドと Persona の関係は？    | ⬜ 未着手 |
+| 4.1  | 会話モデル       | スレッド / メッセージの DB モデル | スレッドと Race Agent の関係は？ | ⬜ 未着手 |
 | 4.2  | 履歴保存         | メッセージ永続化 API              | 何を保存し、何を保存しないか？   | ⬜ 未着手 |
 | 4.3  | コンテキスト注入 | 直近 N 件を LLM 入力に含める      | トークン上限とのトレードオフは？ | ⬜ 未着手 |
 
 ---
 
-## Phase 5: RAG — 過去レース検索
+## Phase 5: RAG — 過去レースを検索できる
 
 **Phase Gate 例:** Chunk 方針の根拠は？
 
@@ -131,117 +162,92 @@ Learn → Discuss → Learning Gate → （任意）ミニ Plan / review-plan �
 | 5.1  | RAG スキーマ | documents / embeddings テーブル   | ドメインデータと RAG 文書を分離する理由は？ | ⬜ 未着手 |
 | 5.2  | Chunk 戦略   | `rag.md`、チャンク分割実装        | Chunk サイズのトレードオフは？              | ⬜ 未着手 |
 | 5.3  | Embedding    | Embedding Provider、ベクトル保存  | 次元数・モデル選定の理由は？                | ⬜ 未着手 |
-| 5.4  | 検索と引用   | pgvector 検索、引用付きレスポンス | 検索結果を回答にどう載せるか？              | ⬜ 未着手 |
+| 5.4  | 検索と引用   | pgvector 検索、引用付きレスポンス | 検索結果を予想理由にどう載せるか？          | ⬜ 未着手 |
 
 ---
 
-## Phase 6: Workflow — 推論フロー
+## Phase 6: Workflow — 推論 Workflow を持つ
 
-**Phase Gate 例:** Workflow と Multi-Agent の責務差は？
+**Phase Gate 例:** Workflow を導入する前後で何が変わったか？
 
-| Step | 学習テーマ       | 成果物                         | Learning Gate 例                                  | 状態      |
-| ---- | ---------------- | ------------------------------ | ------------------------------------------------- | --------- |
-| 6.1  | フロー定義       | 取得 → 分析 → 回答のステップ列 | 1 リクエスト内の直列フローと Agent 分離の違いは？ | ⬜ 未着手 |
-| 6.2  | パイプライン実装 | Workflow 実行エンジン（最小）  | 各ステップの入出力契約は？                        | ⬜ 未着手 |
-| 6.3  | 再現性           | 実行ログ、同一入力の再実行     | デバッグに何を残すか？                            | ⬜ 未着手 |
-
----
-
-## Phase 7: Multi-Agent — AI 討論・反論
-
-**Phase Gate 例:** 1 Agent 構成との差は？いつ On Demand で追加起動するか？
-
-**設計原則:** North Star の On Demand Agent — 初回から全 Agent は動かさない
-
-| Step | 学習テーマ     | 成果物                                              | Learning Gate 例              | 状態      |
-| ---- | -------------- | --------------------------------------------------- | ----------------------------- | --------- |
-| 7.1  | On Demand 契約 | 「別 Persona を呼ぶ」API / 内部フロー               | いつ追加 Agent を起動するか？ | ⬜ 未着手 |
-| 7.2  | 質問・依頼     | ユーザー指示で 2 体目参加（例: 「穴党にも聞いて」） | 会話履歴は誰が共有するか？    | ⬜ 未着手 |
-| 7.3  | 反論・比較     | 反論生成、並列出力の比較表示（API レベル）          | 反論と合意の境界は？          | ⬜ 未着手 |
+| Step | 学習テーマ       | 成果物                                | Learning Gate 例                                   | 状態      |
+| ---- | ---------------- | ------------------------------------- | -------------------------------------------------- | --------- |
+| 6.1  | フロー定義       | 取得 → 分析 → 予想 → 説明のステップ列 | 1 リクエスト内の直列フローをステップ化する理由は？ | ⬜ 未着手 |
+| 6.2  | パイプライン実装 | Workflow 実行エンジン（最小）         | 各ステップの入出力契約は？                         | ⬜ 未着手 |
+| 6.3  | 再現性           | 実行ログ、同一入力の再実行            | デバッグ・評価に何を残すか？                       | ⬜ 未着手 |
 
 ---
 
-## Phase 8: Evaluation — 回答品質評価
+## Phase 7: Evaluation — 評価できる
 
-**Phase Gate 例:** 指標の限界は？
+**Phase Gate 例:** 指標の限界は？何を測れば「良い予想」と言えるか？
 
-| Step | 学習テーマ    | 成果物                            | Learning Gate 例                           | 状態      |
-| ---- | ------------- | --------------------------------- | ------------------------------------------ | --------- |
-| 8.1  | 指標設計      | `evals.md`、評価軸の定義          | 何を定量・定性で測るか？                   | ⬜ 未着手 |
-| 8.2  | Eval スイート | 固定データセット + 実行スクリプト | 再現性をどう担保するか？                   | ⬜ 未着手 |
-| 8.3  | Persona 評価  | Persona 別スコア比較（最小）      | Evaluation を Persona にどう結びつけるか？ | ⬜ 未着手 |
-
----
-
-## Phase 9: Agent Orchestration — Supervisor・Editor・Consensus
-
-**Phase Gate 例:** 人手介入点はどこか？
-
-| Step | 学習テーマ | 成果物                                     | Learning Gate 例                   | 状態      |
-| ---- | ---------- | ------------------------------------------ | ---------------------------------- | --------- |
-| 9.1  | Supervisor | ルーティング（どの Agent / Tool を呼ぶか） | Supervisor の判断材料は？          | ⬜ 未着手 |
-| 9.2  | Editor     | 要約 Agent、議論の圧縮                     | 要約で失われてはいけない情報は？   | ⬜ 未着手 |
-| 9.3  | Consensus  | 合議・最終レビューフロー                   | Human in the Loop はどこで入るか？ | ⬜ 未着手 |
+| Step | 学習テーマ      | 成果物                                        | Learning Gate 例                        | 状態      |
+| ---- | --------------- | --------------------------------------------- | --------------------------------------- | --------- |
+| 7.1  | 指標設計        | `evals.md`、評価軸の定義（的中率・妥当性 等） | 何を定量・定性で測るか？                | ⬜ 未着手 |
+| 7.2  | Eval スイート   | 固定データセット + 実行スクリプト             | 再現性をどう担保するか？                | ⬜ 未着手 |
+| 7.3  | Race Agent 評価 | 実際のレース結果との突き合わせ・スコア化      | 評価結果を Agent の改善にどう繋げるか？ | ⬜ 未着手 |
 
 ---
 
-## Phase 10: Frontend — チャット UI
+## Phase 8: Continuous Improvement — 改善サイクルが完成する
 
-**Phase Gate 例:** Persona 選択 UX は North Star と一致しているか？
+**Phase Gate 例:** Race Agent は継続的に改善できる状態か？回帰テストは何を守るか？
 
-| Step | 学習テーマ    | 成果物                                     | Learning Gate 例                   | 状態      |
-| ---- | ------------- | ------------------------------------------ | ---------------------------------- | --------- |
-| 10.1 | Frontend 基盤 | React + Tailwind + shadcn（`apps/web` 等） | Backend 単体からの移行方針は？     | ⬜ 未着手 |
-| 10.2 | Persona 選択  | Persona 一覧・選択 UI                      | Conversation First の最小導線は？  | ⬜ 未着手 |
-| 10.3 | チャット UI   | メッセージ送受信、履歴表示、API 連携       | API のどのエンドポイントと繋ぐか？ | ⬜ 未着手 |
+**Phase 完了時点で完成しているもの:**
 
----
+- 評価指標
+- LLM Judge
+- 回答品質評価
+- 回帰テスト
+- Prompt 改善
+- 継続改善 Workflow
 
-## Phase 11: Optimization — キャッシュ・速度改善
+| Step | 学習テーマ        | 成果物                                                   | Learning Gate 例                         | 状態      |
+| ---- | ----------------- | -------------------------------------------------------- | ---------------------------------------- | --------- |
+| 8.1  | LLM Judge         | LLM による定性評価の自動化                               | 人手評価と LLM Judge の役割分担は？      | ⬜ 未着手 |
+| 8.2  | Prompt 改善ループ | 評価結果から Prompt を修正する手順の確立                 | 何を根拠に Prompt を変更したと言えるか？ | ⬜ 未着手 |
+| 8.3  | 回帰テスト運用    | 変更のたびに Eval スイートを再実行し劣化を検知する仕組み | 劣化を検知したら誰が・どう対応するか？   | ⬜ 未着手 |
 
-**Phase Gate 例:** 何をキャッシュし、何をキャッシュしないか？
+**Phase Gate 通過条件（= Race Agent Development 完了条件）:**
 
-| Step | 学習テーマ | 成果物                    | Learning Gate 例                 | 状態      |
-| ---- | ---------- | ------------------------- | -------------------------------- | --------- |
-| 11.1 | キャッシュ | Tool / RAG 結果キャッシュ | 鮮度とコストのトレードオフは？   | ⬜ 未着手 |
-| 11.2 | 並列・制限 | 同時 Agent 数、レート制限 | On Demand とコスト抑制の両立は？ | ⬜ 未着手 |
-
----
-
-## Phase 12: Production — 本番運用
-
-**Phase Gate 例:** 本番で監視する最小指標は？
-
-| Step | 学習テーマ | 成果物                               | Learning Gate 例     | 状態      |
-| ---- | ---------- | ------------------------------------ | -------------------- | --------- |
-| 12.1 | デプロイ   | 本番相当の構成（環境変数、DB）       | ローカルとの差分は？ | ⬜ 未着手 |
-| 12.2 | 監視・ログ | ヘルス、エラーログ、LLM 呼び出しログ | 障害時に何を見るか？ | ⬜ 未着手 |
+- Race Agent が「順位予想・買い目提案・理由生成」を一貫して行える
+- 評価結果に基づいて Prompt を改善し、再評価できるサイクルが実際に回っている
+- 回帰テストにより、変更による品質劣化を検知できる
 
 ---
 
-## Phase 13: Polish — UX 改善・サービス完成
+## Part 2 への接続
 
-**Phase Gate 例:** North Star の UX が一通り触れるか？
+Race Agent が完成した後、その上に Persona Agent・Multi-Agent・Chat UX を積み上げる。詳細候補は `docs/roadmap-part2.md` を参照。
 
-| Step | 学習テーマ | 成果物                                 | Learning Gate 例                         | 状態      |
-| ---- | ---------- | -------------------------------------- | ---------------------------------------- | --------- |
-| 13.1 | UX 改善    | エッジケース、エラー表示、ローディング | Human in the Loop が損なわれていないか？ | ⬜ 未着手 |
-| 13.2 | 整合確認   | `north-star.md` とのギャップ洗い出し   | 未実装の North Star 要素は何か？         | ⬜ 未着手 |
+- Persona Design（複数 Agent 化）
+- Multi-Agent（討論・反論・比較）
+- Agent Orchestration（Supervisor・Editor・Consensus）
+- Frontend（チャット UI・Persona 切替）
+- Optimization（キャッシュ・速度改善）
+- Production（本番運用）
+- Polish（UX 改善・サービス完成）
 
 ---
 
 ## 旧ロードマップからの主な変更
 
-| 旧 Phase | 旧テーマ                                               | 新 Phase への移行                  |
-| -------- | ------------------------------------------------------ | ---------------------------------- |
-| 1        | 競馬ドメイン CRUD                                      | **Phase 1** Step 1.1〜1.3          |
-| 2        | LLM Provider                                           | **Phase 2** Step 2.1               |
-| 3        | Persona                                                | **Phase 3**                        |
-| 4        | 単独予想                                               | **Phase 2〜3** に分解              |
-| 5        | RAG                                                    | **Phase 5**                        |
-| 6        | Multi-Agent                                            | **Phase 7**                        |
-| 7        | Tool Calling                                           | **Phase 1**（前倒し）              |
-| 8        | Evals                                                  | **Phase 8**                        |
-| 9〜13    | Reflection / LTM / 自動 Persona / モデル比較 / 自律 AI | **Phase 4, 8, 9, 11〜13** に再配置 |
+| 旧 Phase | 旧テーマ            | 新ロードマップへの移行                                           |
+| -------- | ------------------- | ---------------------------------------------------------------- |
+| 0        | Foundation          | **Phase 0**（変更なし）                                          |
+| 1        | Tool Calling        | **Phase 1**（変更なし）                                          |
+| 2        | Structured Output   | **Phase 2**（順位予想部分）+ **Phase 3**（理由生成部分に再分割） |
+| 3        | Persona Design      | **roadmap-part2.md** へ移動                                      |
+| 4        | Memory              | **Phase 4**（番号維持）                                          |
+| 5        | RAG                 | **Phase 5**（番号維持）                                          |
+| 6        | Workflow            | **Phase 6**（番号維持）                                          |
+| 7        | Multi-Agent         | **roadmap-part2.md** へ移動                                      |
+| 8        | Evaluation          | **Phase 7**（評価できる）+ **Phase 8**（改善サイクル、新規拡張） |
+| 9        | Agent Orchestration | **roadmap-part2.md** へ移動                                      |
+| 10       | Frontend            | **roadmap-part2.md** へ移動                                      |
+| 11       | Optimization        | **roadmap-part2.md** へ移動                                      |
+| 12       | Production          | **roadmap-part2.md** へ移動                                      |
+| 13       | Polish              | **roadmap-part2.md** へ移動                                      |
 
-詳細な方針転換理由は `decisions.md` ADR-0010、Step 導入は ADR-0012 を参照。
+方針転換理由は `decisions.md` ADR-0013 を参照。旧 North Star ベース再設計（ADR-0010）・Step 導入（ADR-0012）は本改訂の前提として維持する。

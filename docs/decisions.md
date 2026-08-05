@@ -150,6 +150,29 @@
 - デメリット:
   - npm 前提の手順・資料との差分が出る
 
+## ADR-0013: ロードマップを Race Agent Development（Part 1）に再スコープする
+
+- 日付: 2026-07-30
+- 内容: `roadmap.md` の対象を「単体 Race Agent の完成と継続改善サイクル」に絞り、Persona Design / Multi-Agent / Agent Orchestration / Frontend / Optimization / Production / Polish を `roadmap-part2.md`（将来）へ移動する
+- 理由:
+  - 現在の学習・実装目的に対して旧ロードマップ（Phase 0〜13）の範囲が広すぎたため
+  - 「最終サービス」を一度に狙うより、「単体 Agent の予想・買い目・理由生成 + 評価による改善サイクル」を先に完成させる方が学習と成果物の対応が明確になるため
+  - Evaluation を技術要素ではなく最重要成果物（LLM Judge・回帰テスト・Prompt 改善・継続改善 Workflow）と位置付け直すため
+- 主な変更:
+  - 新 Phase 構成（8 Phase）: 0 基盤 → 1 情報取得 → 2 順位予想 → 3 理由説明 → 4 会話継続 → 5 RAG → 6 Workflow → 7 評価 → 8 改善サイクル完成
+  - 旧 Phase 2（Structured Output）を新 Phase 2（順位予想）・新 Phase 3（理由説明）に分割
+  - 旧 Phase 8（Evaluation）を新 Phase 7（評価できる）・新 Phase 8（改善サイクル、LLM Judge/回帰テスト等を新規追加）に拡張
+  - 旧 Phase 3, 7, 9, 10, 11, 12, 13 を `roadmap-part2.md` へ全面移動（削除ではない）
+  - `docs/north-star.md` の Phase Mapping 表を Part 1 / Part 2 の2段構成に更新（Vision・Design Principles は変更なし）
+- メリット:
+  - ロードマップを見れば「Race Agent が今どこまで育ったか」が一目で分かる
+  - Part 1 完了時点で「予想 → 評価 → 改善」の閉じたサイクルという明確な完成状態を持てる
+  - Part 2（Persona・Multi-Agent・チャット UX）は Part 1 の成果物を土台にあらためて Plan 化できる
+- デメリット:
+  - 旧 `roadmap.md` の Phase 番号・対応表と一致しなくなる
+  - Part 2 の Step 番号・詳細粒度は着手時に再設計が必要
+- 旧ロードマップ: ADR-0010 時点の Phase 0〜13 定義は本 ADR により再構成（Phase 0・1・4・5・6 は内容維持のうえ番号維持、他は分割・移動）
+
 ## ADR-0012: Phase 内 Step 進行を導入する
 
 - 日付: 2026-07-28

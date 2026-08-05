@@ -76,14 +76,14 @@ North Star: `docs/north-star.md`
 | 1.1  | ドメイン設計（`db-design.md` 確定） | ✅   |
 | 1.2  | スキーマ + migrate                  | ✅   |
 | 1.3  | 読み取り API                        | ✅   |
-| 1.4  | Tool 契約（`tools.md`）             | ⬜   |
-| 1.5  | Tool 実行 API                       | ⬜   |
+| 1.4  | Tool 契約（`tools.md`）             | ✅   |
+| 1.5  | Tool 実行 API                       | ✅   |
 
 ## Phase 1 完了条件（Step 1.1〜1.5 完了時）
 
 - [x] 最小ドメインスキーマが DB に適用されている
-- [ ] レース情報取得 Tool が定義・実行できる
-- [ ] Tool 失敗時の挙動が仕様化されている
+- [x] レース情報取得 Tool が定義・実行できる
+- [x] Tool 失敗時の挙動が仕様化されている
 - [x] `db-design.md` が確定している
-- [ ] `tools.md` が確定している
+- [x] `tools.md` が確定している
 - [ ] Phase Gate で Tool と DB の責務を説明できる

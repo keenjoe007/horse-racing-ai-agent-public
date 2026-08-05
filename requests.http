@@ -2,7 +2,7 @@
 # `pnpm run start:dev` 起動後、各リクエスト上の "Send Request" を実行
 
 @baseUrl = http://localhost:3366
-@raceId = 00000000-0000-0000-0000-000000000001
+@raceId = 0198c9a0-0000-7000-8000-000000000001
 
 ### Health（DB 不要）
 GET {{baseUrl}}/health
@@ -21,3 +21,45 @@ GET {{baseUrl}}/races/00000000-0000-0000-0000-000000000099/entries
 
 ### レース出走表 — 400 確認用（UUID 形式不正）
 GET {{baseUrl}}/races/not-a-uuid/entries
+
+### Tool 実行: list_races
+POST {{baseUrl}}/tools/execute
+Content-Type: application/json
+
+{
+  "name": "list_races",
+  "input": {}
+}
+
+### Tool 実行: get_race_entries（正常系）
+POST {{baseUrl}}/tools/execute
+Content-Type: application/json
+
+{
+  "name": "get_race_entries",
+  "input": {
+    "raceId": "{{raceId}}"
+  }
+}
+
+### Tool 実行: get_race_entries（NOT_FOUND）
+POST {{baseUrl}}/tools/execute
+Content-Type: application/json
+
+{
+  "name": "get_race_entries",
+  "input": {
+    "raceId": "0198c9a0-0000-7000-8000-000000000099"
+  }
+}
+
+### Tool 実行: get_race_entries（INVALID_INPUT）
+POST {{baseUrl}}/tools/execute
+Content-Type: application/json
+
+{
+  "name": "get_race_entries",
+  "input": {
+    "raceId": "not-a-uuid"
+  }
+}

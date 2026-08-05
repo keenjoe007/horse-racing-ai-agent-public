@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { AppController } from "./app.controller";
 import { DatabaseModule } from "./database/database.module";
 import { RacesModule } from "./races/races.module";
+import { ToolsModule } from "./tools/tools.module";
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { RacesModule } from "./races/races.module";
     }),
     DatabaseModule,
     RacesModule,
+    ToolsModule,
   ],
   controllers: [AppController],
 })
