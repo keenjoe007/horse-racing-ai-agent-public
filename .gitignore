@@ -24,3 +24,4 @@ coverage/
 .vscode/
 
 .cursor/plans/
+.cursor/hooks-state/

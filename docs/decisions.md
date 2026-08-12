@@ -211,3 +211,27 @@
   - Phase 1 から段階的に着手できる
 - デメリット:
   - roadmap / Plan の記述量が増える
+
+## ADR-0017: git commit 前のレビューゲートをプロジェクトフックに統合する
+
+- 日付: 2026-08-12
+- 内容: このリポジトリの `.cursor/hooks/deny-dangerous-commands.sh` に、`git commit` 実行前のレビューゲートを追加する。未レビューの staged diff は commit を deny し、`/review-bugbot` と `/review-security` の実施後に `.cursor/hooks/mark-reviewed.sh` でマーカー記録した場合のみ許可する
+- 決定:
+  - 適用範囲は `project_only`（プロジェクトレベルフックのみ）。`~/.cursor/hooks/*` のユーザーレベル設定は変更しない
+  - 判定は staged diff の SHA-256 ハッシュ一致のみ（TTL なし）
+  - `git merge` の deny と `git push` / `git reset --hard` / `git rebase` / `git clean` / `git branch -D` / `git stash drop|clear` の ask をプロジェクトフックから撤廃する
+  - 既存の terraform / drizzle-kit / db:* / kubectl / helm / gcloud / docker volume / gh pr のルールは維持する
+- 理由:
+  - 同一イベントで複数hookを並べた場合の同一ソース内マージ挙動が未文書化のため、既存1スクリプトへ統合して挙動を明確化したい
+  - commit 前レビューゲートを導入することで、現在フェーズでは git 操作の細かい抑止よりも「変更内容レビューの強制」を優先できる
+  - ユーザーレベルフックを触らないことで、他リポジトリへの影響を避けられる
+- メリット:
+  - このリポジトリで「レビュー→修正→再レビュー→commit」の運用を機械的に強制できる
+  - staged diff が変われば自動で再レビュー要求になるため、レビュー後の変更漏れを防げる
+  - 他リポジトリの既存運用は維持できる
+- デメリット:
+  - `failClosed: true` のフックにロジックが増えるため、将来のスクリプト不具合時に shell 実行が広くブロックされるリスクがある
+  - レビュー完了後に `mark-reviewed.sh` 実行を忘れると commit が通らない運用負荷がある
+- 意図的トレードオフ（Security Review Medium として検出済み・現状採用）:
+  - `mark-reviewed.sh` はレビュー実行の暗号的証明ではなく、エージェント協調のための自己宣言マーカーである
+  - このリポジトリでは Project > User により、ユーザーレベル hook の git push/merge 等の抑止が実質無効化される（個人開発フェーズの方針。運用段階で再制限する）
