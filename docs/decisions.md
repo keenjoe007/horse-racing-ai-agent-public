@@ -173,6 +173,28 @@
   - Part 2 の Step 番号・詳細粒度は着手時に再設計が必要
 - 旧ロードマップ: ADR-0010 時点の Phase 0〜13 定義は本 ADR により再構成（Phase 0・1・4・5・6 は内容維持のうえ番号維持、他は分割・移動）
 
+## ADR-0014: Tool 契約は Zod + 結果オブジェクト、REST と同形データを共有する（Phase 1 Reflect）
+
+- 日付: 2026-08-06
+- 内容: Step 1.4〜1.5 で確定した Tool Calling の契約と実行方針を記録する
+- 決定:
+  - Tool は `list_races` / `get_race_entries` の2本。LLM 向け名は `snake_case`
+  - 入出力は Zod。成功時のデータ形状は REST（`race.types.ts`）と同形
+  - 失敗は HTTP ステータスではなく `{ ok: false, code, message }`（`INVALID_INPUT` / `NOT_FOUND` / `INTERNAL_ERROR`）。`POST /tools/execute` は HTTP 200 で結果オブジェクトを返す
+  - `list_races` の空配列は成功。`get_race_entries` でレース不存在は `NOT_FOUND`
+  - Tool 実行は `RacesService`（既存 UseCase）を呼び、ロジックを二重化しない
+  - Phase 1 の seed は最小の架空データ（`pnpm db:seed`）。本物のレースデータ化は未決（下記）
+- 学んだこと:
+  - Tool Calling の本質は「LLM が DB を触る」ことではなく、「呼べる関数の契約を先に固定し、アプリが実行して結果を返す」こと
+  - Phase 1 完了時点では LLM からはまだ呼べない。契約と実行口（API）の土台まで
+- 未決 / 次に検討:
+  - seed を本物のレース情報に近づけるか（出典・ライセンス・手動投入 vs 取り込みスクリプト）。Phase Gate 後または Phase 2/7 前に方針決定する
+- メリット:
+  - LLM 接続前に失敗契約まで検証できる
+  - Provider 差し替え時も Tool 契約を再利用しやすい
+- デメリット:
+  - REST と Tool で成功時の形を揃えたため、将来どちらかだけ変えたいときに同期コストが出る
+
 ## ADR-0012: Phase 内 Step 進行を導入する
 
 - 日付: 2026-07-28
