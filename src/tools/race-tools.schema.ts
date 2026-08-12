@@ -33,7 +33,7 @@ export const raceEntrySchema = z.strictObject({
     id: z.uuid(),
     name: z.string().min(1),
     sex: z.enum(["male", "female", "gelding"]),
-    birthDate: z.iso.date(),
+    birthYear: z.number().int().positive(),
   }),
   jockey: z.strictObject({
     id: z.uuid(),

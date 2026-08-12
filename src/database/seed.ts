@@ -8,37 +8,43 @@ const SEEDED_HORSE_IDS = [
   "0198c9a0-0000-7000-8000-000000000012",
   "0198c9a0-0000-7000-8000-000000000013",
 ] as const;
+const SEEDED_SOURCE_HORSE_IDS = ["2022100001", "2022100002", "2021100003"] as const;
 const SEEDED_JOCKEY_IDS = [
   "0198c9a0-0000-7000-8000-000000000021",
   "0198c9a0-0000-7000-8000-000000000022",
   "0198c9a0-0000-7000-8000-000000000023",
 ] as const;
+const SEEDED_SOURCE_JOCKEY_IDS = ["01001", "01002", "01003"] as const;
+const SEEDED_SOURCE_RACE_ID = "202608010101";
 
 const SEEDED_HORSES: Array<typeof horses.$inferInsert> = [
   {
     id: SEEDED_HORSE_IDS[0],
+    sourceHorseId: SEEDED_SOURCE_HORSE_IDS[0],
     name: "スピードスター",
     sex: "male",
-    birthDate: "2022-03-10",
+    birthYear: 2022,
   },
   {
     id: SEEDED_HORSE_IDS[1],
+    sourceHorseId: SEEDED_SOURCE_HORSE_IDS[1],
     name: "グリーンライト",
     sex: "female",
-    birthDate: "2022-04-02",
+    birthYear: 2022,
   },
   {
     id: SEEDED_HORSE_IDS[2],
+    sourceHorseId: SEEDED_SOURCE_HORSE_IDS[2],
     name: "サイレントウィンド",
     sex: "gelding",
-    birthDate: "2021-05-20",
+    birthYear: 2021,
   },
 ];
 
 const SEEDED_JOCKEYS: Array<typeof jockeys.$inferInsert> = [
-  { id: SEEDED_JOCKEY_IDS[0], name: "田中 太郎" },
-  { id: SEEDED_JOCKEY_IDS[1], name: "鈴木 花子" },
-  { id: SEEDED_JOCKEY_IDS[2], name: "佐藤 一郎" },
+  { id: SEEDED_JOCKEY_IDS[0], sourceJockeyId: SEEDED_SOURCE_JOCKEY_IDS[0], name: "田中 太郎" },
+  { id: SEEDED_JOCKEY_IDS[1], sourceJockeyId: SEEDED_SOURCE_JOCKEY_IDS[1], name: "鈴木 花子" },
+  { id: SEEDED_JOCKEY_IDS[2], sourceJockeyId: SEEDED_SOURCE_JOCKEY_IDS[2], name: "佐藤 一郎" },
 ];
 
 const SEEDED_ENTRIES: Array<typeof horseRaceEntries.$inferInsert> = [
@@ -87,6 +93,9 @@ async function main(): Promise<void> {
       .insert(races)
       .values({
         id: SEEDED_RACE_ID,
+        sourceRaceId: SEEDED_SOURCE_RACE_ID,
+        name: "サンプル特別",
+        raceNumber: 11,
         raceDate: "2026-08-01",
         track: "東京",
         distance: 2400,

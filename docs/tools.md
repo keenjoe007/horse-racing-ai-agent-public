@@ -77,6 +77,7 @@ LLM との接続は Phase 2 で行う。
 - **説明（LLM 向け）:** 指定したレースの出走馬一覧（馬番・馬・騎手）を取得する
 - **入力:** `raceId`（UUID・必須。未知のキーは拒否）
 - **成功:** `data` = 出走エントリの配列（馬番昇順）
+- **注記:** DB には着順（`rank`）を保持するが、Tool 出力には含めない（予想時のリーク防止）
 - **失敗:** `INVALID_INPUT`（UUID でない等）/ `NOT_FOUND`（レースが存在しない）/ `INTERNAL_ERROR`
 
 ```jsonc
@@ -91,7 +92,7 @@ LLM との接続は Phase 2 で行う。
         "id": "0198c9a0-…",
         "name": "テストホース",
         "sex": "male", // "male" | "female" | "gelding"
-        "birthDate": "2022-03-01",
+        "birthYear": 2022,
       },
       "jockey": { "id": "0198c9a0-…", "name": "テスト騎手" },
     },

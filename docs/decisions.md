@@ -212,6 +212,34 @@
 - デメリット:
   - roadmap / Plan の記述量が増える
 
+## ADR-0015: netkeiba 定期取り込み基盤の設計を採用する
+
+- 日付: 2026-08-12
+- 内容: netkeiba（KeibaScraper）から実データを取り込み、予想入力と評価用着順を継続的に更新する基盤を `src/ingestion` に追加する
+- 決定:
+  - 実行は HTTP サーバから分離し、`src/ingestion/main.ts` + `NestFactory.createApplicationContext()` の CLI とする
+  - 取得元は `RaceDataSource` interface 経由に固定し、初期実装は `PythonRaceDataSource`（`scripts/netkeiba/fetch.py` を subprocess 実行）にする
+  - 冪等性は `races.source_race_id` / `horses.source_horse_id` / `jockeys.source_jockey_id` の自然キー + upsert で担保する
+  - 取り込みは entry / result の2段に分け、`entry_ingested_at` / `result_ingested_at` で進捗を管理する
+  - 差分取得は2経路に分ける
+    - 定期: entry は「未登録 or 7日以内かつ当日未取得」、result は「DB 起点で `race_date < today(JST)` かつ `result_ingested_at IS NULL`」
+    - 一括（`--from` / `--to`）: race_list 起点で「未登録 or `result_ingested_at IS NULL`」
+  - 障害競走と JRA 以外の開催を除外する（取り込み対象は平地 JRA のみ）
+  - result 取り込みでは `rank = null` 行を starters から除外し、結果に存在しない馬の entry を削除して「出走した馬」だけ残す
+  - `birth_date` は廃止し `birth_year` に統一する（`birth_year = race_year - age`、対象は 2001 年以降）
+  - `horse_race_entries.rank` は保存するが Tool 出力には含めない（評価リーク防止）
+- 理由:
+  - Phase 2（順位予想）の入力を seed 依存から実データへ切り替えるため
+  - Phase 7（Evaluation）で本物の着順を答え合わせに使うため
+  - API サーバとバッチ実行を分離し、将来のジョブ実行環境へ移行しやすくするため
+- メリット:
+  - 再実行可能で、部分失敗を次回実行で自然回復できる
+  - Provider/取得手段の差し替えが `RaceDataSource` 境界内に閉じる
+  - レース前後で必要データを段階的に取り込める
+- デメリット:
+  - Python 実行環境（venv / keibascraper）を運用対象に追加する必要がある
+  - スクレイピング元の仕様変更に影響を受ける
+
 ## ADR-0017: git commit 前のレビューゲートをプロジェクトフックに統合する
 
 - 日付: 2026-08-12
@@ -235,3 +263,25 @@
 - 意図的トレードオフ（Security Review Medium として検出済み・現状採用）:
   - `mark-reviewed.sh` はレビュー実行の暗号的証明ではなく、エージェント協調のための自己宣言マーカーである
   - このリポジトリでは Project > User により、ユーザーレベル hook の git push/merge 等の抑止が実質無効化される（個人開発フェーズの方針。運用段階で再制限する）
+
+## ADR-0016: netkeiba 取得実装を Python subprocess から TypeScript ネイティブへ置き換える
+
+- 日付: 2026-08-12
+- 内容: `scripts/netkeiba/fetch.py` + `PythonRaceDataSource` を廃止し、`scripts/netkeiba/fetch.ts` + `NetkeibaScraperDataSource` に置き換える
+- 決定:
+  - `RaceDataSource` interface は維持し、`IngestionService`/`IngestionRepository` は変更しない
+  - スクレイパーは `scripts/netkeiba/` 配下で完結させ、`@nestjs/*` や DB 実装へ依存させない
+  - `fetch.ts` の CLI 契約（`race-list` / `entry` / `result`、stdin・stdout JSON、1秒間隔、指数バックオフ3回）は従来と同等に保つ
+  - parser の回帰検証は `scripts/netkeiba/fixtures/*.html` と `scripts/netkeiba/survey/*.json` の比較で行う
+  - `db.netkeiba.com` の `euc-jp` を含むため、HTTP レスポンスは charset を見て復号する
+- 理由:
+  - venv / `jq` C拡張ビルドといった Python 依存を無くし、Node 実行環境に一本化するため
+  - 将来 `scripts/netkeiba/` を OSS として切り出す際の障壁を下げるため
+  - 取得手段を TypeScript に揃え、保守対象を単一言語に集約するため
+- メリット:
+  - ローカルセットアップが軽くなる（Node のみ）
+  - 既存の TypeScript lint/test/typecheck の枠組みに統合できる
+  - 取得ロジックの将来切り出しが容易になる
+- デメリット:
+  - `db.netkeiba.com` 側レイアウト変更（列追加等）への追従コストが増える
+  - 本番向けの事前コンパイル導線は別途設計が必要（現状は `ts-node/register` 実行）

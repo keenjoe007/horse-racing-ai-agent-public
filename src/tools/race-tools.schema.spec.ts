@@ -87,7 +87,7 @@ describe("getRaceEntriesOutputSchema", () => {
             id: "0198c9a0-0000-7000-8000-000000000003",
             name: "テストホース",
             sex: "male",
-            birthDate: "2022-03-01",
+            birthYear: 2022,
           },
           jockey: {
             id: "0198c9a0-0000-7000-8000-000000000004",

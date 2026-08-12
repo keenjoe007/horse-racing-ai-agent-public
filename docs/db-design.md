@@ -36,54 +36,62 @@ Phase 1 の全テーブルに以下を付ける。
 
 ### races
 
-| 列           | 型            | 制約                            | 説明                 |
-| ------------ | ------------- | ------------------------------- | -------------------- |
-| `id`         | `uuid`        | PK, default `gen_random_uuid()` | レース ID            |
-| `race_date`  | `date`        | NOT NULL                        | 開催日               |
-| `track`      | `varchar(32)` | NOT NULL                        | 競馬場（例: `東京`） |
-| `distance`   | `integer`     | NOT NULL                        | 距離（m）            |
-| `surface`    | `varchar(8)`  | NOT NULL                        | `turf` / `dirt`      |
-| `created_at` | `timestamptz` | NOT NULL, default `now()`       | 作成日時             |
-| `updated_at` | `timestamptz` | NOT NULL, default `now()`       | 更新日時             |
+| 列                   | 型             | 制約                            | 説明                              |
+| -------------------- | -------------- | ------------------------------- | --------------------------------- |
+| `id`                 | `uuid`         | PK, default `gen_random_uuid()` | レース ID                         |
+| `source_race_id`     | `varchar(16)`  | NOT NULL, UNIQUE                | netkeiba の自然キー               |
+| `name`               | `varchar(128)` | NOT NULL                        | レース名                          |
+| `race_number`        | `smallint`     | NOT NULL                        | R 番号（1..12）                   |
+| `race_date`          | `date`         | NOT NULL                        | 開催日                            |
+| `track`              | `varchar(32)`  | NOT NULL                        | 競馬場（例: `東京`）              |
+| `distance`           | `integer`      | NOT NULL                        | 距離（m）                         |
+| `surface`            | `varchar(8)`   | NOT NULL                        | `turf` / `dirt`                   |
+| `entry_ingested_at`  | `timestamptz`  | NULL                            | 出馬取り込み時刻（未取得は NULL） |
+| `result_ingested_at` | `timestamptz`  | NULL                            | 結果取り込み時刻（未取得は NULL） |
+| `created_at`         | `timestamptz`  | NOT NULL, default `now()`       | 作成日時                          |
+| `updated_at`         | `timestamptz`  | NOT NULL, default `now()`       | 更新日時                          |
 
 ### horses
 
-| 列           | 型            | 制約                            | 説明                                  |
-| ------------ | ------------- | ------------------------------- | ------------------------------------- |
-| `id`         | `uuid`        | PK, default `gen_random_uuid()` | 馬 ID（レース横断で不変）             |
-| `name`       | `varchar(64)` | NOT NULL                        | 馬名                                  |
-| `sex`        | `varchar(8)`  | NOT NULL                        | `male` / `female` / `gelding`         |
-| `birth_date` | `date`        | NOT NULL                        | 生年月日。年齢は `race_date` から算出 |
-| `created_at` | `timestamptz` | NOT NULL, default `now()`       | 作成日時                              |
-| `updated_at` | `timestamptz` | NOT NULL, default `now()`       | 更新日時                              |
+| 列                | 型            | 制約                            | 説明                                        |
+| ----------------- | ------------- | ------------------------------- | ------------------------------------------- |
+| `id`              | `uuid`        | PK, default `gen_random_uuid()` | 馬 ID（レース横断で不変）                   |
+| `source_horse_id` | `varchar(16)` | NOT NULL, UNIQUE                | netkeiba の自然キー                         |
+| `name`            | `varchar(64)` | NOT NULL                        | 馬名                                        |
+| `sex`             | `varchar(8)`  | NOT NULL                        | `male` / `female` / `gelding`               |
+| `birth_year`      | `smallint`    | NOT NULL                        | 生年。`race_year - age`（2001年以降ルール） |
+| `created_at`      | `timestamptz` | NOT NULL, default `now()`       | 作成日時                                    |
+| `updated_at`      | `timestamptz` | NOT NULL, default `now()`       | 更新日時                                    |
 
-**設計意図:** `age` 列は持たない。同じ馬が複数レースに出走しても `horses` レコードは 1 つのまま。出走履歴は `horse_race_entries` 経由で辿る。
+**設計意図:** `age` 列は持たない。同じ馬が複数レースに出走しても `horses` レコードは 1 つのまま。出走履歴は `horse_race_entries` 経由で辿る。生年月日は直接取れないため `birth_year` を保持する。
 
 ### jockeys
 
-| 列           | 型            | 制約                            | 説明                               |
-| ------------ | ------------- | ------------------------------- | ---------------------------------- |
-| `id`         | `uuid`        | PK, default `gen_random_uuid()` | 騎手 ID                            |
-| `name`       | `varchar(64)` | NOT NULL, UNIQUE                | 騎手名（Phase 1 は名前一意で十分） |
-| `created_at` | `timestamptz` | NOT NULL, default `now()`       | 作成日時                           |
-| `updated_at` | `timestamptz` | NOT NULL, default `now()`       | 更新日時                           |
+| 列                 | 型            | 制約                            | 説明                |
+| ------------------ | ------------- | ------------------------------- | ------------------- |
+| `id`               | `uuid`        | PK, default `gen_random_uuid()` | 騎手 ID             |
+| `source_jockey_id` | `varchar(16)` | NOT NULL, UNIQUE                | netkeiba の自然キー |
+| `name`             | `varchar(64)` | NOT NULL                        | 騎手名              |
+| `created_at`       | `timestamptz` | NOT NULL, default `now()`       | 作成日時            |
+| `updated_at`       | `timestamptz` | NOT NULL, default `now()`       | 更新日時            |
 
-**設計意図:** 騎手名の表記ゆれを防ぎ、同一騎手の出走履歴を `horse_race_entries` 経由で集約できる。
+**設計意図:** 自然キーを `source_jockey_id` に寄せることで、同姓同名や改名を許容する。
 
 ### horse_race_entries
 
 レース（`races`）・馬（`horses`）・騎手（`jockeys`）を結ぶ **中間テーブル**。
 1 行 = 「あるレースに、ある馬が、ある馬番・騎手で出走した」事実。
 
-| 列             | 型            | 制約                            | 説明                      |
-| -------------- | ------------- | ------------------------------- | ------------------------- |
-| `id`           | `uuid`        | PK, default `gen_random_uuid()` | 出走エントリ ID           |
-| `race_id`      | `uuid`        | NOT NULL, FK → `races.id`       | レース                    |
-| `horse_id`     | `uuid`        | NOT NULL, FK → `horses.id`      | 馬                        |
-| `jockey_id`    | `uuid`        | NOT NULL, FK → `jockeys.id`     | 騎手                      |
-| `horse_number` | `smallint`    | NOT NULL                        | 馬番（1–N、レース内一意） |
-| `created_at`   | `timestamptz` | NOT NULL, default `now()`       | 作成日時                  |
-| `updated_at`   | `timestamptz` | NOT NULL, default `now()`       | 更新日時                  |
+| 列             | 型            | 制約                            | 説明                        |
+| -------------- | ------------- | ------------------------------- | --------------------------- |
+| `id`           | `uuid`        | PK, default `gen_random_uuid()` | 出走エントリ ID             |
+| `race_id`      | `uuid`        | NOT NULL, FK → `races.id`       | レース                      |
+| `horse_id`     | `uuid`        | NOT NULL, FK → `horses.id`      | 馬                          |
+| `jockey_id`    | `uuid`        | NOT NULL, FK → `jockeys.id`     | 騎手                        |
+| `horse_number` | `smallint`    | NOT NULL                        | 馬番（1–N、レース内一意）   |
+| `rank`         | `smallint`    | NULL                            | 着順（結果未取得時は NULL） |
+| `created_at`   | `timestamptz` | NOT NULL, default `now()`       | 作成日時                    |
+| `updated_at`   | `timestamptz` | NOT NULL, default `now()`       | 更新日時                    |
 
 **UNIQUE 制約**
 
@@ -101,7 +109,7 @@ Phase 1 の全テーブルに以下を付ける。
 **Phase 1 で意図的に省略（列として持たない）**
 
 - **枠番** — 下記「枠番の算出」参照
-- 斤量・オッズ・着順（Tool / API 拡張時に列追加可能）
+- 斤量・オッズ（Tool / API 拡張時に列追加可能）
 
 ## 枠番の算出（DB 外・Domain 層）
 
@@ -120,11 +128,13 @@ DB に `gate_number` を持たない理由:
 
 ## 年齢の扱い
 
-アプリケーションまたは SQL で算出する。例:
+`birth_year` を保持し、年齢はレース開催年から算出する。
 
-```sql
-date_part('year', age(r.race_date, h.birth_date)) AS age_at_race
 ```
+age_at_race = race_year - birth_year
+```
+
+JRA の 1月1日加齢ルールに合わせるため、取り込み対象は 2001 年以降に限定する。
 
 ## 将来 Phase のテーブル（Phase 1 では未作成）
 

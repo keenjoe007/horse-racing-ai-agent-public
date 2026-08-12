@@ -109,6 +109,8 @@ Learn → Discuss → Learning Gate → （任意）ミニ Plan / review-plan �
 | 1.4  | Tool 契約    | `tools.md`、Tool 入出力型（JSON Schema 等）                          | Tool の入力・出力・失敗をどう定義するか？                 | ✅ 完了 |
 | 1.5  | Tool 実行    | Tool 実行 API、エラーハンドリング、seed データ                       | Tool 失敗時に API は何を返すか？                          | ✅ 完了 |
 
+Phase 1 と Phase 2 の間で、Phase 外の基盤タスクとして `netkeiba` データ取り込み基盤（`src/ingestion/*`）を実施する。
+
 ---
 
 ## Phase 2: Structured Output — 順位予想ができる

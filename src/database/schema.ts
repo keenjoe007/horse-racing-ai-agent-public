@@ -12,26 +12,33 @@ import {
 
 export const races = pgTable("races", {
   id: uuid("id").primaryKey().defaultRandom(),
+  sourceRaceId: varchar("source_race_id", { length: 16 }).notNull().unique(),
+  name: varchar("name", { length: 128 }).notNull(),
+  raceNumber: smallint("race_number").notNull(),
   raceDate: date("race_date").notNull(),
   track: varchar("track", { length: 32 }).notNull(),
   distance: integer("distance").notNull(),
   surface: varchar("surface", { length: 8 }).notNull(),
+  entryIngestedAt: timestamp("entry_ingested_at", { withTimezone: true }),
+  resultIngestedAt: timestamp("result_ingested_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const horses = pgTable("horses", {
   id: uuid("id").primaryKey().defaultRandom(),
+  sourceHorseId: varchar("source_horse_id", { length: 16 }).notNull().unique(),
   name: varchar("name", { length: 64 }).notNull(),
   sex: varchar("sex", { length: 8 }).notNull(),
-  birthDate: date("birth_date").notNull(),
+  birthYear: smallint("birth_year").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const jockeys = pgTable("jockeys", {
   id: uuid("id").primaryKey().defaultRandom(),
-  name: varchar("name", { length: 64 }).notNull().unique(),
+  sourceJockeyId: varchar("source_jockey_id", { length: 16 }).notNull().unique(),
+  name: varchar("name", { length: 64 }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -50,6 +57,7 @@ export const horseRaceEntries = pgTable(
       .notNull()
       .references(() => jockeys.id),
     horseNumber: smallint("horse_number").notNull(),
+    rank: smallint("rank"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

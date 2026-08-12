@@ -41,7 +41,7 @@ export class RaceRepository {
         horseId: horses.id,
         horseName: horses.name,
         horseSex: horses.sex,
-        horseBirthDate: horses.birthDate,
+        horseBirthYear: horses.birthYear,
         jockeyId: jockeys.id,
         jockeyName: jockeys.name,
       })
@@ -58,7 +58,7 @@ export class RaceRepository {
         id: row.horseId,
         name: row.horseName,
         sex: row.horseSex,
-        birthDate: row.horseBirthDate,
+        birthYear: row.horseBirthYear,
       },
       jockey: {
         id: row.jockeyId,

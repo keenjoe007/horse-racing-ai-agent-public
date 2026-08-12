@@ -15,7 +15,7 @@ export type RaceEntry = {
     id: string;
     name: string;
     sex: string;
-    birthDate: string;
+    birthYear: number;
   };
   jockey: {
     id: string;
