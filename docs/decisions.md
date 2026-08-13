@@ -285,3 +285,21 @@
 - デメリット:
   - `db.netkeiba.com` 側レイアウト変更（列追加等）への追従コストが増える
   - 本番向けの事前コンパイル導線は別途設計が必要（現状は `ts-node/register` 実行）
+
+## ADR-0018: result 取り込みの恒久的失敗（中止レース等）は Phase 2 Provider 完成後に LLM 判定へ回す
+
+- 日付: 2026-08-13
+- 背景:
+  - `--from 2024-01` の一括バックフィルで 8 件のレースが `required field missing: result.race.race_number` で失敗した
+  - 実態は落雷・降雨・積雪による JRA のレース取りやめで、着順が存在しないため再フェッチしても解決しない（ニュース記事で裏取り済み、パイプライン自身は原因を判別していない）
+  - 現状の `entry_ingested_at` / `result_ingested_at` は「成功時刻」のみを表し、「未来のレース」「中止」「一時的な取得失敗」を区別できない。加えて中止レースはパース失敗のため `races` 行自体が作られない
+- 決定:
+  - 恒久的失敗の判定は Phase 2（LLM Provider 完成）後に着手する。Phase 1 Gate → Phase 2 Provider 完成 → その最初の利用例として ingestion 拡張を積む、の順序を守る
+  - 列設計は `cancelled_at` のような原因限定の列ではなく、`errored_at` + `errored_reason`（生エラー + 判定材料）という抽象度で持たせる方向とする
+  - 二段構えとする: ① fetch 失敗時は原因を判定せず `errored_at` / `errored_reason` を記録するだけ、② 次回実行時に Structured Output で `{ retryable: boolean, reason: string }` を LLM に判定させ、`retryable: false` のものだけ以後の対象から除外する
+  - 呼び出し対象は「result が確定しないまま日数が経ったレース」のみとし、全件呼び出しはしない（今回時点で対象は 8/8607 件）
+- 未決 / 次に検討:
+  - LLM 判定に何を渡すか（エラーメッセージのみでは原因不明。day-list の行テキストや取得済み HTML 断片を含める必要がありそう）
+  - `errored_reason` を人間が読める形で溜めるログ/列の形式
+  - 中止レースの `races` 行をどう作るか（day-list 由来の断片情報だけで NOT NULL 列を埋められるか）
+- 優先度: 低（バックフィル済みの 8 件は着順が存在しないため、放置しても評価用データとしては支障がない）
