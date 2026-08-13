@@ -46,6 +46,17 @@ User Rules「モデル使い分け方針」の運用を強化するための補�
   `OK（例外承認済み）` と表示し、MISMATCH を繰り返さない
 - 用途が変わったら例外はリセットし、通常判定に戻る
 
+## Bugbot / Security Review のモデル指定（確定: 変更不可）
+
+- `Task` ツールの `bugbot` / `security-review` サブエージェントは `model` パラメータを渡しても
+  エラーにはならないが、実際の推論は常に Composer 2.5 固定で行われ、指定は反映されない
+  （2026-08-13、Cursor UI 上のサブエージェントパネルで "Now · Composer 2.5" 表示を確認して確定）
+- したがって `model` を指定しても Composer を避けることはできない。Bugbot / Security Review を
+  Composer 以外のモデルで動かす手段は現時点で存在しない
+- Composer の利用自体を避けたい場面（軽微な作業でファーストパーティ枠を使いたい等）では、
+  `bugbot` / `security-review` サブエージェントを使わず、`generalPurpose` 等に相当するレビュー
+  依頼を別モデル指定で行う代替を検討する
+
 ## 再評価トリガー
 
 - Sonnet 5 の期間限定価格が終了する 2026-08-31 以降、最初のセッションで
