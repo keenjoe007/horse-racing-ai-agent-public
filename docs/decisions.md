@@ -303,3 +303,23 @@
   - `errored_reason` を人間が読める形で溜めるログ/列の形式
   - 中止レースの `races` 行をどう作るか（day-list 由来の断片情報だけで NOT NULL 列を埋められるか）
 - 優先度: 低（バックフィル済みの 8 件は着順が存在しないため、放置しても評価用データとしては支障がない）
+
+## ADR-0019: 初期 LLM Provider を Ollama/Qwen から OpenAI(GPT-5.6 Terra) に変更する
+
+- 日付: 2026-08-13
+- 背景:
+  - Phase 2 Step 2.1 着手前にローカル環境で Ollama をインストールし `qwen2.5:7b`（Q4量化・4.7GB）を pull・動作確認した
+  - 開発機は 16GB メモリ / 10コアで、7Bモデルのロードが想定より大きくメモリを消費し、IDE・Docker（Postgres）と同時稼働時の負荷が気になるレベルだった
+  - 予算を確認したところ、月5000円（≒$33）まで許容できることが分かった。この予算枠であれば OpenAI/Gemini/Claude いずれのクラウドAPIも、開発中の呼び出し頻度（1回あたり2,000 in/500 out token 換算）で数千回/月まで収まり、コストは実質的に決定要因にならないと判断した
+- 決定:
+  - 初期 Provider を Ollama/Qwen から OpenAI（`gpt-5.6-terra`）に変更する。Ollama はローカル前提の運用負荷（メモリ消費）を理由に初期実装対象から完全に外す（将来 Provider の候補としては残る）
+  - モデルは精度とコストのバランスを重視し、フロンティア級の `gpt-5.6-sol`（$5.00/$30.00 per 1M）ではなく、バランス型の `gpt-5.6-terra`（$2.00/$12.00 per 1M）を選定した
+  - OpenAI Platform 側で Spend Alert（50%=$16.5, 75%=$25 目安）と Hard Spend Limit（$33/月）を設定し、想定外の呼び出しでも予算超過を防ぐ
+  - API Key は `.env`（`OPENAI_API_KEY` / `OPENAI_MODEL`）で管理し、リポジトリにコミットしない
+- 理由:
+  - `LlmProvider` interface で抽象化してあるため、Provider の変更は `Application`/`Domain` 層に影響しない（`llm.mdc` の設計方針通り）
+  - ローカルLLMのリソース制約よりも、予算内に収まるクラウドAPIの方が学習・開発サイクルを妨げないため
+- 影響:
+  - `.cursor/rules/llm.mdc` の「初期 Provider は Ollama/Qwen」を「初期 Provider は OpenAI（GPT-5.6 Terra）」に変更
+  - `.cursor/plans/phase-2/umbrella.plan.md` の Step 2.1 成果物・Infrastructure・影響範囲・やらないこと を OpenAI 前提に更新
+- 優先度: 高（Step 2.1 の実装方針に直結するため、Phase 2 着手前に確定が必要）

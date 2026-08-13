@@ -3,7 +3,7 @@ import type { TestingModule } from "@nestjs/testing";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import type { App } from "supertest/types";
-import { AppModule } from "../app.module";
+import { AppModule } from "@src/app.module";
 import { listRacesOutputSchema } from "./race-tools.schema";
 
 describe("ToolsController (e2e)", () => {

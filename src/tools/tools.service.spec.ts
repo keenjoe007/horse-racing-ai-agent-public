@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common";
-import type { RacesService } from "../races/races.service";
+import type { RacesService } from "@src/races/races.service";
 import { ToolsService } from "./tools.service";
 
 const RACE_ID = "0198c9a0-0000-7000-8000-000000000001";

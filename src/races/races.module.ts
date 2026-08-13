@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { DatabaseModule } from "../database/database.module";
+import { DatabaseModule } from "@src/database/database.module";
 import { RaceRepository } from "./race.repository";
 import { RacesController } from "./races.controller";
 import { RacesService } from "./races.service";

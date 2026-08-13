@@ -1,8 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { asc, eq } from "drizzle-orm";
-import { DRIZZLE } from "../database/drizzle.token";
-import type { DrizzleDB } from "../database/drizzle.types";
-import { horseRaceEntries, horses, jockeys, races } from "../database/schema";
+import { DRIZZLE } from "@src/database/drizzle.token";
+import type { DrizzleDB } from "@src/database/drizzle.types";
+import { horseRaceEntries, horses, jockeys, races } from "@src/database/schema";
 import type { Race, RaceEntry } from "./race.types";
 
 @Injectable()
