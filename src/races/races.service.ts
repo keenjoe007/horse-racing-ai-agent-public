@@ -10,6 +10,10 @@ export class RacesService {
     return this.raceRepository.findAllRaces();
   }
 
+  getRace(raceId: string): Promise<Race | null> {
+    return this.raceRepository.findRaceById(raceId);
+  }
+
   async getRaceEntries(raceId: string): Promise<RaceEntry[] | null> {
     const exists = await this.raceRepository.raceExists(raceId);
     if (!exists) {

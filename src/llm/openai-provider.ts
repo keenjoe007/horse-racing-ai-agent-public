@@ -11,28 +11,18 @@ type ApiErrorLike = {
 
 @Injectable()
 export class OpenAiProvider implements LlmProvider {
-  private readonly client: OpenAI;
-  private readonly model: string;
+  private client: OpenAI | null = null;
+  private model: string | null = null;
 
-  constructor(private readonly configService: ConfigService) {
-    const apiKey = this.configService.get<string>("OPENAI_API_KEY");
-    if (!apiKey) {
-      throw new Error("OPENAI_API_KEY is required.");
-    }
-
-    this.client = new OpenAI({
-      apiKey,
-      timeout: 30_000,
-    });
-    this.model = this.configService.get<string>("OPENAI_MODEL") ?? "gpt-5.6-terra";
-  }
+  constructor(private readonly configService: ConfigService) {}
 
   async generateStructured(request: LlmStructuredOutputRequest): Promise<unknown> {
+    const { client, model } = this.getClientAndModel();
     let content: string | null | undefined;
 
     try {
-      const completion = await this.client.chat.completions.create({
-        model: this.model,
+      const completion = await client.chat.completions.create({
+        model,
         messages: [{ role: "user", content: request.prompt }],
         response_format: {
           type: "json_schema",
@@ -83,5 +73,29 @@ export class OpenAiProvider implements LlmProvider {
       return false;
     }
     return "status" in value || "code" in value || "message" in value;
+  }
+
+  private getClientAndModel(): { client: OpenAI; model: string } {
+    if (this.client && this.model) {
+      return {
+        client: this.client,
+        model: this.model,
+      };
+    }
+
+    const apiKey = this.configService.get<string>("OPENAI_API_KEY");
+    if (!apiKey) {
+      throw new Error("OPENAI_API_KEY is required.");
+    }
+
+    this.client = new OpenAI({
+      apiKey,
+      timeout: 30_000,
+    });
+    this.model = this.configService.get<string>("OPENAI_MODEL") ?? "gpt-5.6-terra";
+    return {
+      client: this.client,
+      model: this.model,
+    };
   }
 }

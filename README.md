@@ -79,10 +79,7 @@ curl http://localhost:3366/races/<race-uuid>/entries
 ### Phase 1 Tool API（Step 1.5）
 
 ```bash
-# 手動確認用 seed（最小データ）
-pnpm run db:seed
-
-# Tool 実行 API
+# Tool 実行 API（バックフィル済みのデータを利用）
 curl -X POST http://localhost:3366/tools/execute \
   -H "Content-Type: application/json" \
   -d '{"name":"list_races","input":{}}'

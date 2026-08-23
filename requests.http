@@ -2,7 +2,8 @@
 # `pnpm run start:dev` 起動後、各リクエスト上の "Send Request" を実行
 
 @baseUrl = http://localhost:3366
-@raceId = 0198c9a0-0000-7000-8000-000000000001
+# 予想 API を試すときは、/races で存在確認できる raceId を指定
+@raceId = 0010c97e-b189-4934-b259-d3480929fa42
 
 ### Health（DB 不要）
 GET {{baseUrl}}/health
@@ -21,6 +22,16 @@ GET {{baseUrl}}/races/00000000-0000-0000-0000-000000000099/entries
 
 ### レース出走表 — 400 確認用（UUID 形式不正）
 GET {{baseUrl}}/races/not-a-uuid/entries
+
+### 予想 API（正常系）
+# @raceId をバックフィル済みの実在レースに差し替え、OPENAI_API_KEY を設定してから実行
+POST {{baseUrl}}/races/{{raceId}}/predictions
+
+### 予想 API — 404 確認用（存在しない UUID）
+POST {{baseUrl}}/races/00000000-0000-0000-0000-000000000099/predictions
+
+### 予想 API — 400 確認用（UUID 形式不正）
+POST {{baseUrl}}/races/not-a-uuid/predictions
 
 ### Tool 実行: list_races
 POST {{baseUrl}}/tools/execute

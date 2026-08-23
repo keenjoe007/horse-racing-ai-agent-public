@@ -84,12 +84,18 @@ describe("OpenAiProvider", () => {
     });
   });
 
-  it("OPENAI_API_KEY がない場合は初期化で失敗する", () => {
-    expect(() =>
-      createProvider({
-        config: {},
+  it("OPENAI_API_KEY がない場合は呼び出し時に失敗する", async () => {
+    const provider = createProvider({
+      config: {},
+    });
+
+    await expect(
+      provider.generateStructured({
+        prompt: "predict",
+        schema: { type: "object" },
       }),
-    ).toThrow("OPENAI_API_KEY is required.");
+    ).rejects.toThrow("OPENAI_API_KEY is required.");
+    expect(mockOpenAiCtor).not.toHaveBeenCalled();
   });
 
   it("429 は quota exceeded エラーに変換する", async () => {

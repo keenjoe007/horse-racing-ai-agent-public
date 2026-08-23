@@ -23,6 +23,24 @@ export class RaceRepository {
     }));
   }
 
+  async findRaceById(raceId: string): Promise<Race | null> {
+    const rows = await this.db.select().from(races).where(eq(races.id, raceId)).limit(1);
+    const row = rows[0];
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      raceDate: row.raceDate,
+      track: row.track,
+      distance: row.distance,
+      surface: row.surface,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
+  }
+
   async raceExists(raceId: string): Promise<boolean> {
     const rows = await this.db
       .select({ id: races.id })

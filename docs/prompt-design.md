@@ -18,7 +18,8 @@ Phase 2 Step 2.2 の成果物。**順位予想 Prompt の入出力契約**を定
 
 ## 入力契約
 
-`RacesService.getRaceEntries` の結果（`docs/tools.md` の `get_race_entries` と同一データ）と、対象レースの情報（`docs/tools.md` の `list_races` と同一データ）を渡す。
+`RacesService.getRaceEntries` の結果（`docs/tools.md` の `get_race_entries` と同一データ）と、対象レースの情報（`docs/tools.md` の `list_races` と同一データ）を元に Prompt を組み立てる。
+ただし Prompt にそのまま全フィールドを渡すのではなく、**推論に不要な UUID は省く**（Application 層での結合に必要な UUID はメモリ上の `entries` が保持しているため、LLM 入力に載せる必要はない）。
 
 | 項目      | 型            | 説明                                    |
 | --------- | ------------- | --------------------------------------- |
@@ -29,7 +30,6 @@ Phase 2 Step 2.2 の成果物。**順位予想 Prompt の入出力契約**を定
 // Prompt に渡す入力データの例
 {
   "race": {
-    "id": "0198c9a0-…",
     "raceDate": "2026-08-01",
     "track": "東京",
     "distance": 2400,
@@ -37,17 +37,16 @@ Phase 2 Step 2.2 の成果物。**順位予想 Prompt の入出力契約**を定
   },
   "entries": [
     {
-      "id": "0198c9a0-…",
       "horseNumber": 1,
-      "horse": { "id": "0198c9a0-…", "name": "テストホース", "sex": "male", "birthYear": 2022 },
-      "jockey": { "id": "0198c9a0-…", "name": "テスト騎手" },
+      "horse": { "name": "テストホース", "sex": "male", "birthYear": 2022 },
+      "jockey": { "name": "テスト騎手" },
     },
     // ...出走馬数分
   ],
 }
 ```
 
-- 含めないもの: 着順（`rank`）、斤量・馬体重・オッズ（未対応）、過去成績（未対応）
+- 含めないもの: UUID（`race.id` / `entry.id` / `horse.id` / `jockey.id`）、着順（`rank`）、斤量・馬体重・オッズ（未対応）、過去成績（未対応）
 
 ## 出力契約
 
