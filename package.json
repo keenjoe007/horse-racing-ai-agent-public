@@ -32,9 +32,8 @@
     "test:e2e": "jest --config ./jest-e2e.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "ts-node src/database/seed.ts",
-    "ingest:entry": "ts-node src/ingestion/main.ts entry",
-    "ingest:result": "ts-node src/ingestion/main.ts result"
+    "ingest:entry": "ts-node -r tsconfig-paths/register src/ingestion/main.ts entry",
+    "ingest:result": "ts-node -r tsconfig-paths/register src/ingestion/main.ts result"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -43,6 +42,7 @@
     "@nestjs/platform-express": "^11.0.1",
     "cheerio": "^1.2.0",
     "drizzle-orm": "^0.45.2",
+    "openai": "^7.4.0",
     "pg": "^8.22.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
@@ -63,6 +63,7 @@
     "drizzle-kit": "^0.31.10",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",
+    "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-prettier": "^5.2.2",
     "globals": "^17.0.0",
@@ -92,6 +93,9 @@
     "testPathIgnorePatterns": [
       "\\.e2e\\.spec\\.ts$"
     ],
+    "moduleNameMapper": {
+      "^@src/(.*)$": "<rootDir>/$1"
+    },
     "passWithNoTests": true,
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"

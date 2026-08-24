@@ -7,7 +7,6 @@ LLM との接続は Phase 2 で行う。
 
 - 契約・型: `src/tools/tool-result.ts`, `src/tools/race-tools.schema.ts`（Zod）
 - 実行 API: `src/tools/tools.controller.ts`, `src/tools/tools.service.ts`
-- seed: `src/database/seed.ts`（`pnpm db:seed`）
 
 ## 方針
 
@@ -122,12 +121,6 @@ LLM との接続は Phase 2 で行う。
 - **入力:** `{ name: "list_races" | "get_race_entries", input?: unknown }`
 - **実行方針:** `name` ごとに入力スキーマ検証 → 同じ UseCase（`RacesService`）を呼び出し → 結果オブジェクトで返却
 - **HTTP 方針:** Tool 失敗は HTTP エラーではなく、`{ ok: false, code, message }` を HTTP 200 で返す（Tool の戻り値として扱うため）
-
-### seed データ（Step 1.5）
-
-- コマンド: `pnpm db:seed`
-- 目的: Tool 実行 API の手動確認用に、最小の 1 レース + 3 頭 + 3 騎手 + 3 エントリを投入する
-- 特徴: 同じコマンドを再実行しても壊れない（`onConflictDoNothing`）
 
 ## スコープ外（このドキュメントで扱わないもの）
 

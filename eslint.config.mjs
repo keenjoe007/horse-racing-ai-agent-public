@@ -28,6 +28,13 @@ export default tseslint.config(
     plugins: {
       import: eslintPluginImport,
     },
+    settings: {
+      "import/resolver": {
+        typescript: {
+          project: "./tsconfig.json",
+        },
+      },
+    },
     rules: {
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/no-explicit-any": "error",
@@ -37,6 +44,12 @@ export default tseslint.config(
         "error",
         {
           groups: ["builtin", "external", "internal", "parent", "sibling", "index"],
+          pathGroups: [
+            {
+              pattern: "@src/**",
+              group: "internal",
+            },
+          ],
           alphabetize: { order: "asc", caseInsensitive: true },
           "newlines-between": "never",
         },

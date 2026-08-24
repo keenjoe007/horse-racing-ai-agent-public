@@ -13,8 +13,8 @@ alwaysApply: true
 
 ## Provider 運用
 
-- 初期 Provider は Ollama/Qwen
-- 将来 Provider（OpenAI/Claude/Gemini）追加時も同じ interface を維持する
+- 初期 Provider は OpenAI（GPT-5.6 Terra）
+- 将来 Provider（Claude/Gemini/ローカルLLM 等）追加時も同じ interface を維持する
 - Provider ごとの差分（制約、料金、応答品質）は Evals で比較する
 
 ## 品質基準

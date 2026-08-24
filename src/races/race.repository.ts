@@ -1,8 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { asc, eq } from "drizzle-orm";
-import { DRIZZLE } from "../database/drizzle.token";
-import type { DrizzleDB } from "../database/drizzle.types";
-import { horseRaceEntries, horses, jockeys, races } from "../database/schema";
+import { DRIZZLE } from "@src/database/drizzle.token";
+import type { DrizzleDB } from "@src/database/drizzle.types";
+import { horseRaceEntries, horses, jockeys, races } from "@src/database/schema";
 import type { Race, RaceEntry } from "./race.types";
 
 @Injectable()
@@ -21,6 +21,24 @@ export class RaceRepository {
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }));
+  }
+
+  async findRaceById(raceId: string): Promise<Race | null> {
+    const rows = await this.db.select().from(races).where(eq(races.id, raceId)).limit(1);
+    const row = rows[0];
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      raceDate: row.raceDate,
+      track: row.track,
+      distance: row.distance,
+      surface: row.surface,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
   }
 
   async raceExists(raceId: string): Promise<boolean> {

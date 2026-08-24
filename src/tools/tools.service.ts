@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import type { Race, RaceEntry } from "../races/race.types";
-import { RacesService } from "../races/races.service";
+import type { Race, RaceEntry } from "@src/races/race.types";
+import { RacesService } from "@src/races/races.service";
 import {
   executeRaceToolRequestSchema,
   getRaceEntriesInputSchema,
