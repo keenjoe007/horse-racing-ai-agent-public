@@ -3,18 +3,29 @@
 # deny-dangerous-commands.sh - beforeShellExecution フック
 # terraform apply/state 操作・drizzle の直接適用を deny、
 # kubectl/helm/gcloud の変更系・gh pr・db:migrate・DB ボリューム削除を ask にする
-# 追加で git commit のレビューゲートを設ける
+# 追加で git commit / git push のレビューゲートを設ける
 
 # フックプロセスの PATH に Homebrew が含まれない可能性への対策
 PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 input=$(cat)
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+scope_helper="${script_dir}/lib-review-scope.sh"
+
 if ! command -v jq >/dev/null 2>&1; then
   # 検査不能時は allow に倒さない
   echo '{ "permission": "ask", "user_message": "フック内で jq が見つからないためコマンドを検査できません。" }'
   exit 0
 fi
+
+if [ ! -f "$scope_helper" ]; then
+  echo '{ "permission": "deny", "user_message": "レビュー範囲ヘルパーが見つからないためコマンドをブロックしました。", "agent_message": ".cursor/hooks/lib-review-scope.sh が見つかりません。ヘルパーを復旧してから再実行してください。" }'
+  exit 0
+fi
+
+# shellcheck source=/dev/null
+source "$scope_helper"
 
 raw_cmd=$(printf '%s' "$input" | jq -r '.command // empty')
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')
@@ -125,12 +136,13 @@ if [ "$is_git_commit" = true ]; then
       "cwd / workspace_roots / git -C からリポジトリを解決できませんでした。リポジトリルートで git commit するか、正しい -C を指定してください。"
   fi
 
-  diff_content=$(git -C "$repo_root" diff --cached 2>/dev/null || true)
-
+  commit_all_flag=""
   # git commit -a/--all は index 外の変更も取り込むため HEAD との差分で判定する
   if printf '%s' "$raw_cmd" | tr '\n' ' ' | grep -Eq '(^|[[:space:]])(-a|--all)([[:space:]]|$)'; then
-    diff_content=$(git -C "$repo_root" diff HEAD 2>/dev/null || true)
+    commit_all_flag="--all"
   fi
+
+  diff_content=$(review_diff "$repo_root" commit "$commit_all_flag" 2>/dev/null || true)
 
   if [ -z "$diff_content" ]; then
     # pathspec 付き（未 stage のファイル指定）は空 index のまま commit されうるため拒否。
@@ -145,7 +157,11 @@ if [ "$is_git_commit" = true ]; then
     fi
     # staged diff が空(メッセージのみの --amend 等)はレビュー対象なしとして許可
   else
-    diff_hash=$(printf '%s' "$diff_content" | shasum -a 256 | awk '{print $1}')
+    diff_hash=$(review_diff_hash "$repo_root" commit "$commit_all_flag" 2>/dev/null || true)
+    if [ -z "$diff_hash" ]; then
+      deny "git commit のレビュー対象差分を計算できないためブロックしました。" \
+        "レビュー対象差分のハッシュ計算に失敗しました。'.cursor/hooks/lib-review-scope.sh' の commit スコープ実装を確認してください。"
+    fi
     state_file="$repo_root/.cursor/hooks-state/last-reviewed.json"
     reviewed=false
 
@@ -161,6 +177,91 @@ if [ "$is_git_commit" = true ]; then
       deny "この commit はレビュー未完了のためブロックされました。Bugbot / Security Review を実行し、指摘を修正してから再試行してください。" \
         "git commit がレビューゲートによりブロックされました。リポジトリ: ${repo_root} 。次を実施してください: (1) bugbotサブエージェントを起動し、Full Repository Path=${repo_root} / Diff='uncommitted changes' でレビュー。(2) security-reviewサブエージェントを起動し、同条件でレビュー。(3) Severityが Critical/High/Medium の指摘があれば修正し、git add で再ステージする(Lowのみなら無視してよい)。(4) 修正後、${repo_root} をカレントディレクトリとして .cursor/hooks/mark-reviewed.sh を実行し、レビュー済みマーカーを記録する。(5) 再度 git commit を実行する。"
     fi
+  fi
+fi
+
+# ---------- git push review gate ----------
+# push 用のレビュー済みマーカー（last-reviewed-push.json）との一致を確認する。
+# --dry-run / --delete / --tags / refs/tags/* は対象外。
+git_push_re='(^|[;&|`(/]|[[:space:]])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|-[^[:space:]]+))*[[:space:]]+push([[:space:]]|$)'
+is_git_push=false
+if printf '%s' "$cmd" | grep -Eq "$git_push_re"; then
+  is_git_push=true
+elif printf '%s' "$raw_cmd" | tr '\n' ' ' | grep -Eq '(^|[;&|`(]|[[:space:]])(bash|sh|zsh)[[:space:]]+([^;&|`]*[[:space:]])?-c[[:space:]]+["'\''][^"'\'']*git[[:space:]].*push'; then
+  is_git_push=true
+fi
+
+if [ "$is_git_push" = true ]; then
+  if printf '%s' "$cmd" | grep -Eq '(^|[[:space:]])(--dry-run|-n)([[:space:]]|$)'; then
+    is_git_push=false
+  fi
+  if printf '%s' "$cmd" | grep -Eq '(^|[[:space:]])(--delete|-d)([[:space:]]|$)'; then
+    is_git_push=false
+  fi
+  if printf '%s' "$cmd" | grep -Eq '(^|[[:space:]])--tags([[:space:]]|$)|refs/tags/'; then
+    is_git_push=false
+  fi
+fi
+
+if [ "$is_git_push" = true ]; then
+  repo_root=""
+  workspace_root=$(printf '%s' "$input" | jq -r '.workspace_roots[0] // empty')
+
+  git_c_dir=$(printf '%s' "$cmd" | grep -oE -- '-C[[:space:]]+[^[:space:]]+' | head -1 | awk '{print $2}')
+  if [ -z "$git_c_dir" ]; then
+    git_c_dir=$(printf '%s' "$raw_cmd" | tr '\n' ' ' | grep -oE -- '-C[[:space:]]+[^[:space:]]+' | head -1 | awk '{print $2}')
+  fi
+
+  if [ -n "$git_c_dir" ]; then
+    case "$git_c_dir" in
+      /*) ;;
+      *)
+        if [ -n "$cwd" ]; then
+          git_c_dir="${cwd%/}/${git_c_dir}"
+        elif [ -n "$workspace_root" ]; then
+          git_c_dir="${workspace_root%/}/${git_c_dir}"
+        fi
+        ;;
+    esac
+    repo_root=$(git -C "$git_c_dir" rev-parse --show-toplevel 2>/dev/null || true)
+  elif [ -n "$cwd" ]; then
+    repo_root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || true)
+  fi
+  if [ -z "$repo_root" ] && [ -n "$workspace_root" ]; then
+    repo_root=$(git -C "$workspace_root" rev-parse --show-toplevel 2>/dev/null || true)
+  fi
+
+  if [ -z "$repo_root" ]; then
+    deny "git push の対象リポジトリを特定できないためブロックしました。" \
+      "cwd / workspace_roots / git -C からリポジトリを解決できませんでした。リポジトリルートで git push するか、正しい -C を指定してください。"
+  fi
+
+  diff_content=$(review_diff "$repo_root" push 2>/dev/null || true)
+  if [ -z "$diff_content" ]; then
+    echo '{ "permission": "allow" }'
+    exit 0
+  fi
+
+  diff_hash=$(review_diff_hash "$repo_root" push 2>/dev/null || true)
+  if [ -z "$diff_hash" ]; then
+    deny "git push のレビュー対象差分を計算できないためブロックしました。" \
+      "レビュー対象差分のハッシュ計算に失敗しました。'.cursor/hooks/lib-review-scope.sh' の push スコープ実装を確認してください。"
+  fi
+
+  state_file="$repo_root/.cursor/hooks-state/last-reviewed-push.json"
+  reviewed=false
+
+  if [ -f "$state_file" ]; then
+    stored_hash=$(jq -r '.hash // empty' "$state_file" 2>/dev/null)
+    stored_repo=$(jq -r '.repo // empty' "$state_file" 2>/dev/null)
+    if [ "$stored_hash" = "$diff_hash" ] && [ "$stored_repo" = "$repo_root" ]; then
+      reviewed=true
+    fi
+  fi
+
+  if [ "$reviewed" = false ]; then
+    deny "この push はレビュー未完了のためブロックされました。レビュー実施後に再試行してください。" \
+      "git push がレビューゲートによりブロックされました。リポジトリ: ${repo_root} 。次を実施してください: (1) bugbotサブエージェントを起動し、Full Repository Path=${repo_root} / Diff='branch changes' でレビュー。(2) security-reviewサブエージェントを起動し、同条件でレビュー。(3) .cursor/commands/review-code-changes.md を読み、3モデル並列レビューを実行する。(4) 5レビュー統合表の影響度 高・中 を修正する（低は任意）。(5) 修正後、${repo_root} をカレントディレクトリとして .cursor/hooks/mark-reviewed.sh --scope push を実行し、レビュー済みマーカーを記録する。(6) 再度 git push を実行する。"
   fi
 fi
 
