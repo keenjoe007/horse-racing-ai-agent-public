@@ -6,6 +6,12 @@
         "command": "./.cursor/hooks/lint-fix.sh"
       }
     ],
+    "postToolUse": [
+      {
+        "command": "./.cursor/hooks/after-push-pr-sync.sh",
+        "matcher": "Shell"
+      }
+    ],
     "beforeShellExecution": [
       {
         "command": "./.cursor/hooks/deny-dangerous-commands.sh",

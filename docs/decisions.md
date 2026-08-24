@@ -400,3 +400,38 @@
   - クライアント側リトライとの役割分担とタイムアウト設計
   - 失敗率・再試行率を収集するメトリクス（Phase 7 Evaluation と合わせて判断）
 - 優先度: 中（Phase 2 では非実装だが、運用データが集まり次第再検討する）
+
+## ADR-0023: push レビューゲートと PR 自動同期を導入する
+
+- 日付: 2026-08-25
+- 背景:
+  - 既存のレビュー強制は commit 時（bugbot + security-review）のみで、push 後に PR 全体差分を再評価する導線がなかった
+  - ADR-0017 で `git push` 抑止を撤廃しているが、同 ADR で「運用段階で再制限する」余地を残していた
+  - PR body を毎回上書きすると、手書きの補足（レビュー観点、判断メモ）が消える懸念がある
+  - User Rules 上はサブエージェントを原則ファーストパーティモデルで運用するが、本件ではユーザー明示指示により GPT-5.3 Codex / Sonnet 5 を併用する
+- 決定:
+  - `.cursor/hooks/deny-dangerous-commands.sh` に push レビューゲートを追加する
+    - 対象 diff は `git diff <base>...HEAD`（base は `origin/HEAD` 優先、失敗時 `origin/main`）
+    - `--dry-run` / `--delete` / タグ push はゲート対象外
+    - `last-reviewed-push.json` のハッシュ一致でレビュー済み判定
+  - commit / push の diff 範囲・ハッシュ計算は `.cursor/hooks/lib-review-scope.sh` に共通化する
+  - `mark-reviewed.sh` は `--scope commit|push` を受ける
+    - commit は `--cached` 固定（`git commit -a` はマーカー不一致で通らない、現行運用を維持）
+  - push 成功後は `postToolUse` フックから `additional_context` で PR 同期手順を注入する
+    - PR 未作成時は `gh pr create`
+    - 既存 PR は `gh pr edit` で title/body 更新
+    - body は `<!-- auto-summary:start --> ... <!-- auto-summary:end -->` のマーカー内のみ自動更新し、手書き領域は保持
+  - push 時の追加レビューは 3 モデル（GPT-5.3 Codex / Sonnet 5 / Grok 4.6）を並列起動し、bugbot / security-review を含めた 5 レビュワー結果を 1 表に統合する
+  - コスト運用として、月額 API 消費が $20 を超えた場合は 3 モデルを Grok 4.6 単独へ縮退する
+- 理由:
+  - commit 時レビューだけでは、複数コミットを束ねた PR 差分に潜む整合性問題を取りこぼすため
+  - ハッシュ共通化により、ゲートとマーカーで base 解決がずれて deny ループする事故を防げるため
+  - PR body マーカー更新により、自動更新と手書き情報保持を両立できるため
+- メリット:
+  - push 前に PR 掲載差分を機械的にレビューできる
+  - PR 作成・更新の手間を削減しつつ、`gh pr create` / `gh pr edit` の ask による人間確認を維持できる
+  - 5 レビュワー統合で重複指摘を抑え、修正優先度を高/中/低で一元化できる
+- デメリット:
+  - push ごとに追加レビューが走るため、待ち時間とトークン消費が増える
+  - `git fetch` を行わない方針のため、ローカル `origin/main` が古いとレビュー範囲がずれることがある
+  - `git commit -a` は運用上使えない（`git add` 前提）という制約が残る
