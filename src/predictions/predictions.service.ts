@@ -97,16 +97,24 @@ export class PredictionsService {
     }
 
     const entryMap = new Map(entries.map((entry) => [entry.horseNumber, entry] as const));
-    const rankedEntries = parsed.data.predictedRanking.map((horseNumber, index) => {
+    const rankedEntries: PredictionResultItem[] = [];
+    for (const [index, horseNumber] of parsed.data.predictedRanking.entries()) {
       const entry = entryMap.get(horseNumber);
       if (!entry) {
-        throw new Error(`Race entry not found for horseNumber=${horseNumber}`);
+        this.logger.warn(
+          `Race entry mapping failed for raceId=${raceId}: horseNumber=${horseNumber}`,
+        );
+        return {
+          ok: false,
+          code: "LLM_FAILED",
+          message: "LLM output did not match prediction contract",
+        };
       }
-      return {
+      rankedEntries.push({
         rank: index + 1,
         entry,
-      };
-    });
+      });
+    }
 
     return {
       ok: true,

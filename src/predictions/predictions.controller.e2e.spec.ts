@@ -30,6 +30,7 @@ async function pickRaceForPrediction(
 
 describe("PredictionsController (e2e)", () => {
   let app: INestApplication<App>;
+  let racesService: RacesService;
   let raceId: string;
   let horseNumbers: number[];
   const mockGenerateStructured = jest.fn();
@@ -47,13 +48,14 @@ describe("PredictionsController (e2e)", () => {
     app = moduleFixture.createNestApplication();
     await app.init();
 
-    const racesService = app.get(RacesService);
+    racesService = app.get(RacesService);
     const pickedRace = await pickRaceForPrediction(racesService);
     raceId = pickedRace.raceId;
     horseNumbers = pickedRace.horseNumbers;
   });
 
   afterEach(async () => {
+    jest.restoreAllMocks();
     await app.close();
   });
 
@@ -89,6 +91,18 @@ describe("PredictionsController (e2e)", () => {
     mockGenerateStructured.mockResolvedValue({ predictedRanking: invalidRanking });
 
     await request(app.getHttpServer()).post(`/races/${raceId}/predictions`).expect(503);
+  });
+
+  it("POST /races/:raceId/predictions returns 503 when LLM request fails", async () => {
+    mockGenerateStructured.mockRejectedValue(new Error("openai failed"));
+
+    await request(app.getHttpServer()).post(`/races/${raceId}/predictions`).expect(503);
+  });
+
+  it("POST /races/:raceId/predictions returns 422 when race has no entries", async () => {
+    jest.spyOn(racesService, "getRaceEntries").mockResolvedValueOnce([]);
+
+    await request(app.getHttpServer()).post(`/races/${raceId}/predictions`).expect(422);
   });
 
   it("POST /races/:raceId/predictions returns 404 when race does not exist", async () => {
