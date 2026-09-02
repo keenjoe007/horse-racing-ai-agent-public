@@ -36,7 +36,6 @@ export const buyRecommendationSchema = z.discriminatedUnion("betType", [
 ]);
 
 export type BuyRecommendation = z.infer<typeof buyRecommendationSchema>;
-export type RankingReason = z.infer<typeof rankingReasonSchema>;
 
 export function showFinishThreshold(fieldSize: number): number {
   return fieldSize <= 7 ? 2 : 3;
@@ -44,14 +43,6 @@ export function showFinishThreshold(fieldSize: number): number {
 
 export function rankingReasonCount(fieldSize: number): number {
   return Math.min(3, fieldSize);
-}
-
-function sameHorseNumberSet(left: readonly number[], right: readonly number[]): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-  const rightSet = new Set(right);
-  return left.every((horseNumber) => rightSet.has(horseNumber));
 }
 
 // prompt-design.md の出力契約: 出走馬全員の horseNumber を、予想順位順（1着→最下位）に列挙した配列。
@@ -102,9 +93,8 @@ export function createPredictedRankingSchema(validHorseNumbers: readonly number[
     )
     .refine(
       (output) =>
-        sameHorseNumberSet(
-          output.rankingReasons.map((item) => item.horseNumber),
-          output.predictedRanking.slice(0, reasonCount),
+        output.rankingReasons.every(
+          (item, index) => item.horseNumber === output.predictedRanking[index],
         ),
       {
         message:

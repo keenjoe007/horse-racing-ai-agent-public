@@ -186,6 +186,21 @@ describe("createPredictedRankingSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("rankingReasons が同じ馬番集合でも順序が違う場合は失敗する", () => {
+    const ranking = [5, 2, 1, 4, 3];
+    const result = schema.safeParse({
+      predictedRanking: ranking,
+      rankingReasons: [
+        { horseNumber: 2, reason: "2着の理由" },
+        { horseNumber: 5, reason: "1着の理由" },
+        { horseNumber: 1, reason: "3着の理由" },
+      ],
+      buyRecommendations: [],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("2頭立てでは rankingReasons は 2 件になる", () => {
     const twoHorseSchema = createPredictedRankingSchema(TWO_HORSES);
     const ranking = [2, 1];

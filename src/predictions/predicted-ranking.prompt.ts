@@ -1,4 +1,5 @@
 import type { Race, RaceEntry } from "@src/races/race.types";
+import { rankingReasonCount, showFinishThreshold } from "./predicted-ranking.schema";
 
 export type BuildPredictedRankingPromptInput = {
   race: Race;
@@ -7,8 +8,8 @@ export type BuildPredictedRankingPromptInput = {
 
 export function buildPredictedRankingPrompt(input: BuildPredictedRankingPromptInput): string {
   const fieldSize = input.entries.length;
-  const showThreshold = fieldSize <= 7 ? 2 : 3;
-  const reasonCount = Math.min(3, fieldSize);
+  const showThreshold = showFinishThreshold(fieldSize);
+  const reasonCount = rankingReasonCount(fieldSize);
   const race = {
     raceDate: input.race.raceDate,
     track: input.race.track,
