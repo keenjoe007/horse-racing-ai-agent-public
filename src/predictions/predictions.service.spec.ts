@@ -35,7 +35,24 @@ const ENTRIES: RaceEntry[] = [
     horse: { id: "h-3", name: "サイレントウィンド", sex: "gelding", birthYear: 2021 },
     jockey: { id: "j-3", name: "佐藤 一郎" },
   },
+  {
+    id: "0198c9a0-0000-7000-8000-000000000034",
+    horseNumber: 4,
+    horse: { id: "h-4", name: "ブルーホライゾン", sex: "male", birthYear: 2021 },
+    jockey: { id: "j-4", name: "高橋 次郎" },
+  },
 ];
+
+function llmOutputFor(ranking: number[]) {
+  return {
+    predictedRanking: ranking,
+    rankingReasons: ranking.slice(0, Math.min(3, ranking.length)).map((horseNumber) => ({
+      horseNumber,
+      reason: `reason-${horseNumber}`,
+    })),
+    buyRecommendations: [],
+  };
+}
 
 function createService({
   race,
@@ -62,22 +79,33 @@ function createService({
 }
 
 describe("PredictionsService", () => {
-  it("予想順位を rank + entry の配列に変換して返す", async () => {
+  it("予想順位を predictions + buyRecommendations の形式で返す", async () => {
     const { service, llmProvider } = createService({
       race: RACE,
       entries: ENTRIES,
-      llmOutput: Promise.resolve({ predictedRanking: [3, 1, 2] }),
+      llmOutput: Promise.resolve({
+        ...llmOutputFor([3, 1, 2, 4]),
+        buyRecommendations: [
+          { betType: "win", horseNumbers: [3], reason: "1着予想の馬を単勝で狙う" },
+        ],
+      }),
     });
 
     const result = await service.predictRace(RACE.id);
 
     expect(result).toEqual({
       ok: true,
-      data: [
-        { rank: 1, entry: ENTRIES[2] },
-        { rank: 2, entry: ENTRIES[0] },
-        { rank: 3, entry: ENTRIES[1] },
-      ],
+      data: {
+        predictions: [
+          { rank: 1, entry: ENTRIES[2], reason: "reason-3" },
+          { rank: 2, entry: ENTRIES[0], reason: "reason-1" },
+          { rank: 3, entry: ENTRIES[1], reason: "reason-2" },
+          { rank: 4, entry: ENTRIES[3], reason: undefined },
+        ],
+        buyRecommendations: [
+          { betType: "win", horseNumbers: [3], reason: "1着予想の馬を単勝で狙う" },
+        ],
+      },
     });
     expect(llmProvider.generateStructured).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -90,7 +118,7 @@ describe("PredictionsService", () => {
     const { service, racesService, llmProvider } = createService({
       race: null,
       entries: ENTRIES,
-      llmOutput: Promise.resolve({ predictedRanking: [1, 2, 3] }),
+      llmOutput: Promise.resolve(llmOutputFor([1, 2, 3, 4])),
     });
 
     const result = await service.predictRace(RACE.id);
@@ -141,7 +169,9 @@ describe("PredictionsService", () => {
     const { service } = createService({
       race: RACE,
       entries: ENTRIES,
-      llmOutput: Promise.resolve({ predictedRanking: [1, 1, 2] }),
+      llmOutput: Promise.resolve({
+        predictedRanking: [1, 1, 2],
+      }),
     });
 
     const result = await service.predictRace(RACE.id);
