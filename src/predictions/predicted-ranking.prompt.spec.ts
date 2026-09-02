@@ -56,6 +56,38 @@ describe("buildPredictedRankingPrompt", () => {
     expect(prompt).toContain('"horseNumber": 2');
   });
 
+  it("Phase 3 の出力契約（rankingReasons / buyRecommendations）を Prompt に含める", () => {
+    const prompt = buildPredictedRankingPrompt({ race: RACE, entries: ENTRIES });
+
+    expect(prompt).toContain("rankingReasons");
+    expect(prompt).toContain("buyRecommendations");
+    expect(prompt).toContain('"win" | "show" | "wide"');
+    expect(prompt).toContain("同じ betType を複数件提案してよい");
+    expect(prompt).toContain("predictedRanking の 2 位以内から選ぶ");
+    expect(prompt).toContain("勝率・複勝率など、入力データに無い数値を作って説明しない");
+  });
+
+  it("8頭立て以上では複勝の閾値を3着以内で指示する", () => {
+    const entries = Array.from({ length: 8 }, (_, index) => ({
+      id: `entry-${index + 1}`,
+      horseNumber: index + 1,
+      horse: {
+        id: `horse-${index + 1}`,
+        name: `馬${index + 1}`,
+        sex: "male",
+        birthYear: 2022,
+      },
+      jockey: {
+        id: `jockey-${index + 1}`,
+        name: `騎手${index + 1}`,
+      },
+    })) satisfies RaceEntry[];
+    const prompt = buildPredictedRankingPrompt({ race: RACE, entries });
+
+    expect(prompt).toContain("predictedRanking の 3 位以内から選ぶ");
+    expect(prompt).toContain("rankingReasons は上位 3 頭分");
+  });
+
   it("UUID を Prompt に含めない", () => {
     const prompt = buildPredictedRankingPrompt({ race: RACE, entries: ENTRIES });
 

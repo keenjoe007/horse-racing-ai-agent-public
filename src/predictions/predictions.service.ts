@@ -9,6 +9,7 @@ import {
 } from "./predicted-ranking.json-schema";
 import { buildPredictedRankingPrompt } from "./predicted-ranking.prompt";
 import { createPredictedRankingSchema } from "./predicted-ranking.schema";
+import type { BuyRecommendation } from "./predicted-ranking.schema";
 
 type PredictionFailureCode = "RACE_NOT_FOUND" | "NO_ENTRIES" | "LLM_FAILED";
 
@@ -20,12 +21,18 @@ type PredictionFailure = {
 
 type PredictionSuccess = {
   ok: true;
-  data: PredictionResultItem[];
+  data: PredictionResult;
 };
 
 export type PredictionResultItem = {
   rank: number;
   entry: RaceEntry;
+  reason?: string;
+};
+
+export type PredictionResult = {
+  predictions: PredictionResultItem[];
+  buyRecommendations: BuyRecommendation[];
 };
 
 export type PredictRaceResult = PredictionSuccess | PredictionFailure;
@@ -97,6 +104,9 @@ export class PredictionsService {
     }
 
     const entryMap = new Map(entries.map((entry) => [entry.horseNumber, entry] as const));
+    const reasonByHorseNumber = new Map(
+      parsed.data.rankingReasons.map((item) => [item.horseNumber, item.reason] as const),
+    );
     const rankedEntries: PredictionResultItem[] = [];
     for (const [index, horseNumber] of parsed.data.predictedRanking.entries()) {
       const entry = entryMap.get(horseNumber);
@@ -113,12 +123,16 @@ export class PredictionsService {
       rankedEntries.push({
         rank: index + 1,
         entry,
+        reason: reasonByHorseNumber.get(horseNumber),
       });
     }
 
     return {
       ok: true,
-      data: rankedEntries,
+      data: {
+        predictions: rankedEntries,
+        buyRecommendations: parsed.data.buyRecommendations,
+      },
     };
   }
 

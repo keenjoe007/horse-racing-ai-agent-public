@@ -59,29 +59,51 @@ describe("PredictionsController (e2e)", () => {
     await app.close();
   });
 
-  it("POST /races/:raceId/predictions returns ranked entries", async () => {
+  it("POST /races/:raceId/predictions returns predictions and buy recommendations", async () => {
     const ranking = [...horseNumbers].reverse();
-    mockGenerateStructured.mockResolvedValue({ predictedRanking: ranking });
+    mockGenerateStructured.mockResolvedValue({
+      predictedRanking: ranking,
+      rankingReasons: ranking.slice(0, Math.min(3, ranking.length)).map((horseNumber) => ({
+        horseNumber,
+        reason: "test reason",
+      })),
+      buyRecommendations: [{ betType: "win", horseNumbers: [ranking[0]], reason: "test reason" }],
+    });
 
     const response = await request(app.getHttpServer())
       .post(`/races/${raceId}/predictions`)
       .expect(200);
 
-    expect(Array.isArray(response.body)).toBe(true);
-    const body = response.body as Array<{
-      rank: number;
-      entry: {
-        horseNumber: number;
-        horse: { name: string };
-        jockey: { name: string };
-      };
-    }>;
-    expect(body).toHaveLength(ranking.length);
-    expect(body[0]).toMatchObject({
+    const body = response.body as {
+      predictions: Array<{
+        rank: number;
+        reason?: string;
+        entry: {
+          horseNumber: number;
+          horse: { name: string };
+          jockey: { name: string };
+        };
+      }>;
+      buyRecommendations: Array<{
+        betType: "win" | "show" | "wide";
+        horseNumbers: number[];
+        reason: string;
+      }>;
+    };
+    expect(Array.isArray(body.predictions)).toBe(true);
+    expect(Array.isArray(body.buyRecommendations)).toBe(true);
+    expect(body.predictions).toHaveLength(ranking.length);
+    expect(body.predictions[0]).toMatchObject({
       rank: 1,
+      reason: "test reason",
       entry: {
         horseNumber: ranking[0],
       },
+    });
+    expect(body.buyRecommendations[0]).toMatchObject({
+      betType: "win",
+      horseNumbers: [ranking[0]],
+      reason: "test reason",
     });
   });
 
