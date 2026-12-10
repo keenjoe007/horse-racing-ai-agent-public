@@ -272,6 +272,7 @@
   - `RaceDataSource` interface は維持し、`IngestionService`/`IngestionRepository` は変更しない
   - スクレイパーは `scripts/netkeiba/` 配下で完結させ、`@nestjs/*` や DB 実装へ依存させない
   - `fetch.ts` の CLI 契約（`race-list` / `entry` / `result`、stdin・stdout JSON、1秒間隔、指数バックオフ3回）は従来と同等に保つ
+  - 注記（公開版）: `scripts/netkeiba/fixtures` / `survey` は公開版リポジトリには含めない
   - parser の回帰検証は `scripts/netkeiba/fixtures/*.html` と `scripts/netkeiba/survey/*.json` の比較で行う
   - `db.netkeiba.com` の `euc-jp` を含むため、HTTP レスポンスは charset を見て復号する
 - 理由:

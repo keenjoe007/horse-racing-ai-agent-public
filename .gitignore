@@ -24,5 +24,4 @@ coverage/
 .vscode/
 
 .cursor/plans/
-scripts/netkeiba/.venv/
 .cursor/hooks-state/

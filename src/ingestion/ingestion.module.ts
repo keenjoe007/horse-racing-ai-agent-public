@@ -3,8 +3,8 @@ import { ConfigModule } from "@nestjs/config";
 import { DatabaseModule } from "@src/database/database.module";
 import { IngestionRepository } from "./ingestion.repository";
 import { IngestionService } from "./ingestion.service";
-import { NetkeibaScraperDataSource } from "./netkeiba-scraper-data-source";
 import { RACE_DATA_SOURCE } from "./race-data-source.token";
+import { SampleRaceDataSource } from "./sample-race-data-source";
 
 @Module({
   imports: [
@@ -18,7 +18,7 @@ import { RACE_DATA_SOURCE } from "./race-data-source.token";
     IngestionRepository,
     {
       provide: RACE_DATA_SOURCE,
-      useClass: NetkeibaScraperDataSource,
+      useClass: SampleRaceDataSource,
     },
   ],
 })

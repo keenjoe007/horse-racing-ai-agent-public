@@ -24,7 +24,7 @@
     "prestart:debug": "node scripts/kill-port.js",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "eslint \"src/**/*.ts\" \"scripts/netkeiba/**/*.ts\" --fix",
+    "lint": "eslint \"src/**/*.ts\" --fix",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
@@ -85,10 +85,7 @@
       "ts"
     ],
     "rootDir": "src",
-    "roots": [
-      "<rootDir>",
-      "<rootDir>/../scripts/netkeiba"
-    ],
+    "roots": ["<rootDir>"],
     "testRegex": ".*\\.spec\\.ts$",
     "testPathIgnorePatterns": [
       "\\.e2e\\.spec\\.ts$"

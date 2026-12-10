@@ -1,5 +1,8 @@
 # Horse Racing AI Agent Project
 
+> [!IMPORTANT]
+> この公開版リポジトリには、netkeiba 由来の取得コード・取得データ（HTML fixtures / survey JSON）を含めていません。`ingest:*` は公開版向けのダミー `RaceDataSource` を使って動作します。
+
 **North Star:** 複数の AI エージェントと対話しながら、ユーザー自身が納得できる意思決定を支援するマルチエージェントサービス（競馬は最初のドメイン）。
 
 詳細は [`docs/north-star.md`](docs/north-star.md) を参照。
@@ -85,6 +88,20 @@ curl -X POST http://localhost:3366/tools/execute \
   -d '{"name":"list_races","input":{}}'
 ```
 
+## 公開版の ingestion 動作確認
+
+公開版ではダミーデータソースを使って取り込み処理のフローを確認できます。
+
+```bash
+# 事前に DB を起動してマイグレーションを適用する
+docker compose up -d
+# drizzle migration はプロジェクト運用ルールに従って手動で適用
+
+# サンプルデータ取り込み（過去の年月を指定）
+pnpm run ingest:result -- --from 2024-05 --to 2024-05
+pnpm run ingest:entry
+```
+
 ## 進め方（Step 進行）
 
 Phase 内は **Step** 単位で学習 → 理解確認 → 実装 → 振り返りを繰り返す。  
@@ -110,6 +127,7 @@ Phase 内は **Step** 単位で学習 → 理解確認 → 実装 → 振り返�
 - [`docs/requirements.md`](docs/requirements.md) — 機能・非機能要件
 - [`docs/architecture.md`](docs/architecture.md) — 技術構成
 - [`docs/db-design.md`](docs/db-design.md) — DB ドラフト
+- [`docs/ingestion.md`](docs/ingestion.md) — 公開版の取り込みフロー
 - [`docs/decisions.md`](docs/decisions.md) — ADR
 
 Phase 専用 docs（`tools.md`, `prompt-design.md`, `personas.md`, `rag.md`, `evals.md`）は該当 Phase の Plan 前に作成する。
